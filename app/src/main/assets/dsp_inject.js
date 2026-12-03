@@ -5,68 +5,161 @@
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   const ctx = new AudioCtx();
 
+  // 1. Pre-stage: HPF & SUB
   const hpf = ctx.createBiquadFilter();
   hpf.type = 'highpass';
-  hpf.frequency.value = 30;
+  hpf.frequency.value = 32;
+  hpf.Q.value = 0.707;
 
   const subShelf = ctx.createBiquadFilter();
   subShelf.type = 'lowshelf';
-  subShelf.frequency.value = 60;
-  subShelf.gain.value = 0;
+  subShelf.frequency.value = 65;
+  subShelf.gain.value = 1.5;
 
-  const lowShelf = ctx.createBiquadFilter();
-  lowShelf.type = 'lowshelf';
-  lowShelf.frequency.value = 140;
-  lowShelf.gain.value = 0;
+  // 2. Parametric EQ (4-Band PEQ): Warm Low, De-Mud, Vocal Presence, Wide Air
+  const peqBands = [
+    { name: 'P1', type: 'lowshelf',  freq: 120,  gain: 1.5,  q: 0.75 },
+    { name: 'P2', type: 'peaking',   freq: 320,  gain: -1.5, q: 1.35 },
+    { name: 'P3', type: 'peaking',   freq: 1800, gain: 1.5,  q: 1.25 },
+    { name: 'P4', type: 'highshelf', freq: 10000, gain: 2.0, q: 0.7 },
+  ].map((cfg) => {
+    const node = ctx.createBiquadFilter();
+    node.type = cfg.type;
+    node.frequency.value = cfg.freq;
+    node.Q.value = cfg.q;
+    node.gain.value = cfg.gain;
+    return { ...cfg, node };
+  });
 
-  const midPeak = ctx.createBiquadFilter();
-  midPeak.type = 'peaking';
-  midPeak.frequency.value = 1000;
-  midPeak.Q.value = 1.4;
-  midPeak.gain.value = 0;
+  // 3. Equalizer 32 Channel (32-Band ISO Frequencies) dengan Q halus
+  const geqFreqs = [
+    20, 25, 31.5, 40, 50, 63, 80, 100,
+    125, 160, 200, 250, 315, 400, 500, 630,
+    800, 1000, 1250, 1600, 2000, 2500, 3150, 4000,
+    5000, 6300, 8000, 10000, 12500, 16000, 18000, 20000
+  ];
 
-  const highShelf = ctx.createBiquadFilter();
-  highShelf.type = 'highshelf';
-  highShelf.frequency.value = 8000;
-  highShelf.gain.value = 0;
+  const geqFilters = geqFreqs.map((freq) => {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'peaking';
+    filter.frequency.value = freq;
+    filter.Q.value = 3.0;
+    filter.gain.value = 0;
+    return { freq, filter };
+  });
 
+  // 4. Limiter halus (transparan & minim pumping)
   const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = 0;
-  limiter.knee.value = 0;
-  limiter.ratio.value = 20;
-  limiter.attack.value = 0.002;
-  limiter.release.value = 0.12;
+  limiter.threshold.value = -1;
+  limiter.knee.value = 6;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.005;
+  limiter.release.value = 0.22;
 
+  // 5. Effect Section (Delay + Reverb + Dry/Wet)
+  const fxSendGain = ctx.createGain();
+  fxSendGain.gain.value = 0.0;
+
+  const delayNode = ctx.createDelay(2.0);
+  delayNode.delayTime.value = 0.28;
+
+  const delayFeedback = ctx.createGain();
+  delayFeedback.gain.value = 0.35;
+
+  const reverbConvolver = ctx.createConvolver();
+  function buildImpulse(seconds = 1.6, decay = 2.5) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        const env = Math.pow(1 - i / length, decay);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+    }
+    return impulse;
+  }
+  reverbConvolver.buffer = buildImpulse(1.6, 2.4);
+
+  const reverbGain = ctx.createGain();
+  reverbGain.gain.value = 0.25;
+
+  const fxReturnGain = ctx.createGain();
+  fxReturnGain.gain.value = 0.0;
+
+  // 6. Master Volume & Analyser
   const masterGain = ctx.createGain();
   masterGain.gain.value = 1.0;
 
+  const masterAnalyser = ctx.createAnalyser();
+  masterAnalyser.fftSize = 2048;
+  masterAnalyser.smoothingTimeConstant = 0.8;
+
   let isBypass = false;
+  let fxEnabled = true;
   let audioSource = null;
+
+  function disconnectAll() {
+    [
+      audioSource, hpf, subShelf,
+      ...peqBands.map((b) => b.node),
+      ...geqFilters.map((g) => g.filter),
+      limiter, fxSendGain, delayNode, delayFeedback,
+      reverbConvolver, reverbGain, fxReturnGain,
+      masterGain, masterAnalyser
+    ].forEach((n) => {
+      if (n) {
+        try { n.disconnect(); } catch (_) {}
+      }
+    });
+  }
 
   function rebuildChain() {
     if (!audioSource) return;
     try {
-      audioSource.disconnect();
-      hpf.disconnect();
-      subShelf.disconnect();
-      lowShelf.disconnect();
-      midPeak.disconnect();
-      highShelf.disconnect();
-      limiter.disconnect();
-      masterGain.disconnect();
+      disconnectAll();
 
       if (isBypass) {
-        audioSource.connect(ctx.destination);
-      } else {
-        audioSource.connect(hpf);
-        hpf.connect(subShelf);
-        subShelf.connect(lowShelf);
-        lowShelf.connect(midPeak);
-        midPeak.connect(highShelf);
-        highShelf.connect(limiter);
-        limiter.connect(masterGain);
-        masterGain.connect(ctx.destination);
+        audioSource.connect(masterGain);
+        masterGain.connect(masterAnalyser);
+        masterAnalyser.connect(ctx.destination);
+        return;
       }
+
+      audioSource.connect(hpf);
+      hpf.connect(subShelf);
+
+      let prev = subShelf;
+      for (const b of peqBands) {
+        prev.connect(b.node);
+        prev = b.node;
+      }
+
+      for (const g of geqFilters) {
+        prev.connect(g.filter);
+        prev = g.filter;
+      }
+
+      prev.connect(limiter);
+      limiter.connect(masterGain);
+
+      if (fxEnabled) {
+        limiter.connect(fxSendGain);
+        fxSendGain.connect(delayNode);
+        delayNode.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayNode.connect(fxReturnGain);
+
+        fxSendGain.connect(reverbConvolver);
+        reverbConvolver.connect(reverbGain);
+        reverbGain.connect(fxReturnGain);
+
+        fxReturnGain.connect(masterGain);
+      }
+
+      masterGain.connect(masterAnalyser);
+      masterAnalyser.connect(ctx.destination);
     } catch (err) {
       console.error('Livia Rak DLMS chain error:', err);
     }
@@ -101,60 +194,117 @@
       right: 0;
       bottom: 0;
       z-index: 999999;
-      background: linear-gradient(180deg, #1b2028 0%, #111419 100%);
+      background: linear-gradient(180deg, #1b2028 0%, #101318 100%);
       border-top: 2px solid #394352;
       color: #eef2f7;
       font-family: sans-serif;
-      padding: 8px 8px 12px;
-      box-shadow: 0 -8px 22px rgba(0,0,0,0.75);
+      padding: 6px 6px 9px;
+      box-shadow: 0 -8px 22px rgba(0,0,0,0.8);
       user-select: none;
     }
-    .livia-rack-header {
+    .livia-top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 6px 8px;
-      margin-bottom: 6px;
+      gap: 4px;
+      padding-bottom: 5px;
+      margin-bottom: 5px;
       border-bottom: 1px solid #28303b;
-      font-size: 12px;
+      flex-wrap: wrap;
     }
-    .livia-rack-brand {
+    .livia-brand {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.7px;
       color: #f5b041;
+      letter-spacing: 0.5px;
     }
-    .livia-rack-led {
+    .livia-led {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: #4cd964;
       box-shadow: 0 0 8px #4cd964;
     }
-    .livia-rack-led.bypassed {
+    .livia-led.bypassed {
       background: #e74c3c;
       box-shadow: 0 0 8px #e74c3c;
+    }
+    .livia-tabs {
+      display: flex;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .livia-tab {
+      background: #1c222b;
+      color: #b7c3d1;
+      border: 1px solid #303947;
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .livia-tab.active {
+      background: #f5b041;
+      color: #111419;
+      border-color: #f5b041;
+    }
+    .livia-gr-mini {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #0c0f14;
+      border: 1px solid #27303d;
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-size: 9px;
+      color: #ffd166;
+      font-weight: 700;
+    }
+    .livia-gr-bar {
+      width: 36px;
+      height: 6px;
+      background: #1a2029;
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+    .livia-gr-fill {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #f39c12, #ff4757);
     }
     .livia-btn {
       background: #232a35;
       color: #fff;
       border: 1px solid #3f4a5a;
-      border-radius: 5px;
-      padding: 4px 10px;
-      font-size: 11px;
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 9px;
       font-weight: 700;
     }
     .livia-btn.active {
       background: #c0392b;
       border-color: #e74c3c;
     }
-    .livia-fader-row {
+    .livia-main-grid {
       display: flex;
-      justify-content: flex-start;
-      align-items: center;
+      align-items: stretch;
       gap: 6px;
+    }
+    .livia-work-area {
+      flex: 1;
+      min-width: 0;
+    }
+    .livia-scroll-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
       overflow-x: auto;
       padding-bottom: 2px;
       touch-action: pan-x;
@@ -164,220 +314,325 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      width: 58px;
-      background: #161a21;
+      width: 46px;
+      background: #151920;
       border: 1px solid #252c37;
-      border-radius: 7px;
-      padding: 6px 3px;
+      border-radius: 6px;
+      padding: 4px 2px;
     }
-    .livia-label {
-      font-size: 10px;
+    .livia-strip.master-strip {
+      width: 58px;
+      background: #191e27;
+      border-color: #465366;
+    }
+    .livia-lbl {
+      font-size: 8px;
       font-weight: 800;
       color: #9aa7b8;
-      margin-bottom: 2px;
-    }
-    .livia-label.sub-tag {
-      color: #f5b041;
-    }
-    .livia-label.lim-tag {
-      color: #ff6b6b;
+      margin-bottom: 1px;
+      white-space: nowrap;
     }
     .livia-val {
-      font-size: 10px;
+      font-size: 8px;
       font-weight: 700;
       color: #4cd964;
-      margin-bottom: 6px;
-      min-height: 14px;
+      margin-bottom: 4px;
+      min-height: 11px;
+      white-space: nowrap;
+    }
+    .livia-fader-box {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .livia-vu {
+      position: relative;
+      width: 5px;
+      height: 116px;
+      background: #090b0e;
+      border: 1px solid #232a35;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .livia-vu-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: linear-gradient(to top, #2ecc71 0%, #2ecc71 65%, #f1c40f 82%, #e74c3c 100%);
+      transition: height 50ms linear;
     }
     .livia-track {
       position: relative;
-      width: 34px;
-      height: 132px;
+      width: 26px;
+      height: 116px;
       background: #0b0d11;
       border: 1px solid #2b3340;
-      border-radius: 6px;
+      border-radius: 5px;
       touch-action: none;
+    }
+    .livia-master-track {
+      width: 32px;
     }
     .livia-slot {
       position: absolute;
       left: 50%;
-      top: 12px;
-      bottom: 12px;
-      width: 4px;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
       transform: translateX(-50%);
       background: #232934;
-      border-radius: 2px;
     }
-    .livia-zero-line {
+    .livia-zero {
       position: absolute;
-      left: 4px;
-      right: 4px;
+      left: 3px;
+      right: 3px;
       top: 50%;
       height: 1px;
       transform: translateY(-50%);
-      background: rgba(245, 176, 65, 0.5);
+      background: rgba(245, 176, 65, 0.55);
       pointer-events: none;
     }
     .livia-cap {
       position: absolute;
-      left: 3px;
-      right: 3px;
-      height: 22px;
-      background: linear-gradient(180deg, #5a6576 0%, #2d3440 48%, #181d24 52%, #3d4654 100%);
-      border: 1px solid #828fa3;
+      left: 2px;
+      right: 2px;
+      height: 20px;
+      background: linear-gradient(180deg, #5c687a 0%, #2d3440 48%, #171c23 52%, #3d4654 100%);
+      border: 1px solid #8896ab;
       border-radius: 3px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.75);
       pointer-events: none;
     }
     .livia-cap::after {
       content: "";
       position: absolute;
-      left: 4px;
-      right: 4px;
+      left: 3px;
+      right: 3px;
       top: 50%;
       height: 2px;
       transform: translateY(-50%);
       background: #f5b041;
     }
+    .livia-peq-card {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 112px;
+      background: #151920;
+      border: 1px solid #27303d;
+      border-radius: 6px;
+      padding: 6px;
+    }
+    .livia-peq-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: #f5b041;
+      display: flex;
+      justify-content: space-between;
+    }
+    .livia-mini-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 9px;
+      color: #b7c3d1;
+    }
+    .livia-range {
+      width: 100%;
+      accent-color: #f5b041;
+    }
+    .livia-fx-panel {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .livia-fx-card {
+      flex: 0 0 auto;
+      min-width: 136px;
+      background: #151920;
+      border: 1px solid #27303d;
+      border-radius: 6px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
   `;
   document.head.appendChild(style);
 
-  function createVerticalFader({ label, tagClass = '', min, max, initial, unit, snapZero = false, onChange }) {
+  function formatFreq(hz) {
+    return hz >= 1000 ? `${(hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1)}k` : `${Math.round(hz)}`;
+  }
+
+  function createVerticalFader({ label, min, max, initial, unit, snapZero = false, isMaster = false, onChange }) {
     const strip = document.createElement('div');
-    strip.className = 'livia-strip';
+    strip.className = `livia-strip ${isMaster ? 'master-strip' : ''}`.trim();
 
     const lbl = document.createElement('div');
-    lbl.className = `livia-label ${tagClass}`.trim();
+    lbl.className = 'livia-lbl';
+    lbl.style.color = isMaster ? '#f5b041' : '#9aa7b8';
     lbl.textContent = label;
 
-    const valText = document.createElement('div');
-    valText.className = 'livia-val';
+    const valEl = document.createElement('div');
+    valEl.className = 'livia-val';
+
+    const box = document.createElement('div');
+    box.className = 'livia-fader-box';
+
+    const vu = document.createElement('div');
+    vu.className = 'livia-vu';
+    const vuFill = document.createElement('div');
+    vuFill.className = 'livia-vu-fill';
+    vu.appendChild(vuFill);
 
     const track = document.createElement('div');
-    track.className = 'livia-track';
+    track.className = `livia-track ${isMaster ? 'livia-master-track' : ''}`.trim();
 
     const slot = document.createElement('div');
     slot.className = 'livia-slot';
 
-    const zeroLine = document.createElement('div');
-    zeroLine.className = 'livia-zero-line';
-    if (min >= 0 || max <= 0) {
-      zeroLine.style.display = 'none';
-    }
+    const zero = document.createElement('div');
+    zero.className = 'livia-zero';
+    if (min >= 0 || max <= 0) zero.style.display = 'none';
 
     const cap = document.createElement('div');
     cap.className = 'livia-cap';
 
     track.appendChild(slot);
-    track.appendChild(zeroLine);
+    track.appendChild(zero);
     track.appendChild(cap);
+
+    box.appendChild(vu);
+    box.appendChild(track);
     strip.appendChild(lbl);
-    strip.appendChild(valText);
-    strip.appendChild(track);
+    strip.appendChild(valEl);
+    strip.appendChild(box);
 
     let currentVal = initial;
-    const capHeight = 22;
+    const capH = 20;
 
-    function applySnapZero(val) {
-      if (!snapZero || min >= 0 || max <= 0) return val;
-      const range = max - min;
-      const threshold = range * 0.035;
-      return Math.abs(val) <= threshold ? 0 : val;
+    function snap(v) {
+      if (!snapZero || min >= 0 || max <= 0) return v;
+      const th = (max - min) * 0.035;
+      return Math.abs(v) <= th ? 0 : v;
     }
 
-    function updateFromValue(val, triggerCallback = true) {
-      const clamped = Math.max(min, Math.min(max, val));
-      currentVal = applySnapZero(clamped);
-
+    function setVal(v, fire = true) {
+      currentVal = snap(Math.max(min, Math.min(max, v)));
       const ratio = (currentVal - min) / (max - min);
-      const usableHeight = track.clientHeight - capHeight;
-      const topPx = (1 - ratio) * usableHeight;
-      cap.style.top = `${topPx}px`;
+      const usable = Math.max(1, track.clientHeight - capH);
+      cap.style.top = `${(1 - ratio) * usable}px`;
 
-      const formatted =
+      valEl.textContent =
         unit === 'Hz'
           ? `${Math.round(currentVal)}Hz`
           : `${currentVal > 0 && unit === 'dB' ? '+' : ''}${currentVal.toFixed(1)}${unit}`;
-      valText.textContent = formatted;
 
-      if (triggerCallback && typeof onChange === 'function') {
-        onChange(currentVal);
-      }
+      if (fire && typeof onChange === 'function') onChange(currentVal);
     }
 
     let dragging = false;
     let startY = 0;
-    let startVal = initial;
+    let startV = initial;
 
     track.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       dragging = true;
       startY = e.clientY;
-      startVal = currentVal;
+      startV = currentVal;
       track.setPointerCapture(e.pointerId);
       if (ctx.state === 'suspended') ctx.resume();
 
       const capRect = cap.getBoundingClientRect();
       if (e.clientY < capRect.top || e.clientY > capRect.bottom) {
         const rect = track.getBoundingClientRect();
-        const usableHeight = rect.height - capHeight;
-        const relY = Math.max(0, Math.min(usableHeight, e.clientY - rect.top - capHeight / 2));
-        const ratio = 1 - relY / usableHeight;
-        startVal = min + ratio * (max - min);
+        const usable = Math.max(1, rect.height - capH);
+        const relY = Math.max(0, Math.min(usable, e.clientY - rect.top - capH / 2));
+        startV = min + (1 - relY / usable) * (max - min);
         startY = e.clientY;
-        updateFromValue(startVal, true);
+        setVal(startV, true);
       }
     });
 
     track.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const rect = track.getBoundingClientRect();
-      const usableHeight = Math.max(1, rect.height - capHeight);
-      const deltaY = startY - e.clientY;
-      const deltaVal = (deltaY / usableHeight) * (max - min);
-      updateFromValue(startVal + deltaVal, true);
+      const usable = Math.max(1, rect.height - capH);
+      const deltaV = ((startY - e.clientY) / usable) * (max - min);
+      setVal(startV + deltaV, true);
     });
 
-    const stopDrag = (e) => {
+    const endDrag = (e) => {
       if (!dragging) return;
       dragging = false;
-      if (track.hasPointerCapture(e.pointerId)) {
-        track.releasePointerCapture(e.pointerId);
-      }
+      if (track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId);
     };
 
-    track.addEventListener('pointerup', stopDrag);
-    track.addEventListener('pointercancel', stopDrag);
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    track.addEventListener('dblclick', () => setVal(initial, true));
 
-    track.addEventListener('dblclick', () => {
-      updateFromValue(initial, true);
-    });
+    requestAnimationFrame(() => setVal(initial, true));
 
-    requestAnimationFrame(() => updateFromValue(initial, true));
-    return strip;
+    return { strip, vuFill, setVal };
   }
 
   const panel = document.createElement('div');
   panel.id = 'livia-rak-dlms';
 
-  const header = document.createElement('div');
-  header.className = 'livia-rack-header';
+  // Top Bar
+  const topBar = document.createElement('div');
+  topBar.className = 'livia-top-bar';
 
   const brand = document.createElement('div');
-  brand.className = 'livia-rack-brand';
-
+  brand.className = 'livia-brand';
   const led = document.createElement('span');
-  led.className = 'livia-rack-led';
-
+  led.className = 'livia-led';
   const title = document.createElement('span');
   title.textContent = 'LIVIA RAK DLMS';
-
   brand.appendChild(led);
   brand.appendChild(title);
 
-  const actions = document.createElement('div');
-  actions.style.display = 'flex';
-  actions.style.gap = '6px';
+  const tabs = document.createElement('div');
+  tabs.className = 'livia-tabs';
+  const tabNames = [
+    { id: 'geq32', label: '32-EQ' },
+    { id: 'peq',   label: 'PEQ' },
+    { id: 'fx',    label: 'EFFECT' },
+    { id: 'dlms',  label: 'SUB/LIM' },
+  ];
+  const tabButtons = {};
+
+  const grMini = document.createElement('div');
+  grMini.className = 'livia-gr-mini';
+  const grLbl = document.createElement('span');
+  grLbl.textContent = 'LIM GR';
+  const grBar = document.createElement('div');
+  grBar.className = 'livia-gr-bar';
+  const grFill = document.createElement('div');
+  grFill.className = 'livia-gr-fill';
+  grBar.appendChild(grFill);
+  const grTxt = document.createElement('span');
+  grTxt.textContent = '0.0dB';
+  grMini.appendChild(grLbl);
+  grMini.appendChild(grBar);
+  grMini.appendChild(grTxt);
+
+  const ctrlGroup = document.createElement('div');
+  ctrlGroup.style.display = 'flex';
+  ctrlGroup.style.gap = '3px';
+  ctrlGroup.style.flexWrap = 'wrap';
+
+  const warmVocalBtn = document.createElement('button');
+  warmVocalBtn.className = 'livia-btn';
+  warmVocalBtn.textContent = 'WARM VOCAL';
+
+  const flatBtn = document.createElement('button');
+  flatBtn.className = 'livia-btn';
+  flatBtn.textContent = 'FLAT';
 
   const bypassBtn = document.createElement('button');
   bypassBtn.className = 'livia-btn';
@@ -385,130 +640,383 @@
   bypassBtn.addEventListener('click', () => {
     isBypass = !isBypass;
     bypassBtn.classList.toggle('active', isBypass);
-    bypassBtn.textContent = isBypass ? 'BYPASSED' : 'BYPASS';
     led.classList.toggle('bypassed', isBypass);
     rebuildChain();
   });
 
-  const toggleBtn = document.createElement('button');
-  toggleBtn.className = 'livia-btn';
-  toggleBtn.textContent = 'HIDE';
+  const hideBtn = document.createElement('button');
+  hideBtn.className = 'livia-btn';
+  hideBtn.textContent = 'HIDE';
 
-  const row = document.createElement('div');
-  row.className = 'livia-fader-row';
+  ctrlGroup.appendChild(warmVocalBtn);
+  ctrlGroup.appendChild(flatBtn);
+  ctrlGroup.appendChild(bypassBtn);
+  ctrlGroup.appendChild(hideBtn);
 
-  let isHidden = false;
-  toggleBtn.addEventListener('click', () => {
-    isHidden = !isHidden;
-    row.style.display = isHidden ? 'none' : 'flex';
-    toggleBtn.textContent = isHidden ? 'SHOW' : 'HIDE';
+  topBar.appendChild(brand);
+  topBar.appendChild(tabs);
+  topBar.appendChild(grMini);
+  topBar.appendChild(ctrlGroup);
+
+  // Main Grid: Work Area (kiri) + Master Volume Fader (kanan)
+  const mainGrid = document.createElement('div');
+  mainGrid.className = 'livia-main-grid';
+
+  const workArea = document.createElement('div');
+  workArea.className = 'livia-work-area';
+
+  // View 1: 32-Band GEQ dengan LED VU per channel
+  const geqView = document.createElement('div');
+  geqView.className = 'livia-scroll-row';
+  const geqVuList = [];
+
+  geqFilters.forEach((item) => {
+    const f = createVerticalFader({
+      label: formatFreq(item.freq),
+      min: -12,
+      max: 12,
+      initial: 0,
+      unit: 'dB',
+      snapZero: true,
+      onChange: (v) => {
+        item.filter.gain.setTargetAtTime(v, ctx.currentTime, 0.025);
+      },
+    });
+    geqView.appendChild(f.strip);
+    geqVuList.push({ freq: item.freq, vuFill: f.vuFill, setVal: f.setVal });
   });
 
-  actions.appendChild(bypassBtn);
-  actions.appendChild(toggleBtn);
-  header.appendChild(brand);
-  header.appendChild(actions);
+  // View 2: Parametric EQ (4-Band PEQ)
+  const peqView = document.createElement('div');
+  peqView.className = 'livia-scroll-row';
 
-  row.appendChild(
-    createVerticalFader({
-      label: 'HPF',
-      min: 20,
-      max: 250,
-      initial: 30,
-      unit: 'Hz',
-      onChange: (v) => {
-        hpf.frequency.setTargetAtTime(v, ctx.currentTime, 0.015);
-      },
+  peqBands.forEach((b) => {
+    const card = document.createElement('div');
+    card.className = 'livia-peq-card';
+
+    const initGainTxt = `${b.gain > 0 ? '+' : ''}${b.gain.toFixed(1)}dB`;
+    const head = document.createElement('div');
+    head.className = 'livia-peq-title';
+    head.innerHTML = `<span>${b.name} (${b.type.toUpperCase()})</span><span style="color:#4cd964;">${initGainTxt}</span>`;
+    const gainReadout = head.children[1];
+
+    const gRow = document.createElement('div');
+    gRow.className = 'livia-mini-row';
+    const gLbl = document.createElement('span');
+    gLbl.textContent = `GAIN: ${initGainTxt}`;
+    const gInput = document.createElement('input');
+    gInput.type = 'range';
+    gInput.className = 'livia-range';
+    gInput.min = '-12';
+    gInput.max = '12';
+    gInput.step = '0.5';
+    gInput.value = String(b.gain);
+    gInput.addEventListener('input', () => {
+      const val = parseFloat(gInput.value);
+      b.node.gain.setTargetAtTime(val, ctx.currentTime, 0.025);
+      const txt = `${val > 0 ? '+' : ''}${val.toFixed(1)}dB`;
+      gLbl.textContent = `GAIN: ${txt}`;
+      gainReadout.textContent = txt;
+    });
+    gRow.appendChild(gLbl);
+    gRow.appendChild(gInput);
+
+    const fRow = document.createElement('div');
+    fRow.className = 'livia-mini-row';
+    const fLbl = document.createElement('span');
+    fLbl.textContent = `FREQ: ${b.freq}Hz`;
+    const fInput = document.createElement('input');
+    fInput.type = 'range';
+    fInput.className = 'livia-range';
+    fInput.min = '30';
+    fInput.max = '16000';
+    fInput.step = '10';
+    fInput.value = String(b.freq);
+    fInput.addEventListener('input', () => {
+      const val = parseFloat(fInput.value);
+      b.node.frequency.setTargetAtTime(val, ctx.currentTime, 0.025);
+      fLbl.textContent = `FREQ: ${Math.round(val)}Hz`;
+    });
+    fRow.appendChild(fLbl);
+    fRow.appendChild(fInput);
+
+    const qRow = document.createElement('div');
+    qRow.className = 'livia-mini-row';
+    const qLbl = document.createElement('span');
+    qLbl.textContent = `Q: ${b.q.toFixed(1)}`;
+    const qInput = document.createElement('input');
+    qInput.type = 'range';
+    qInput.className = 'livia-range';
+    qInput.min = '0.4';
+    qInput.max = '8.0';
+    qInput.step = '0.1';
+    qInput.value = String(b.q);
+    qInput.addEventListener('input', () => {
+      const val = parseFloat(qInput.value);
+      b.node.Q.setTargetAtTime(val, ctx.currentTime, 0.025);
+      qLbl.textContent = `Q: ${val.toFixed(1)}`;
+    });
+    qRow.appendChild(qLbl);
+    qRow.appendChild(qInput);
+
+    card.appendChild(head);
+    card.appendChild(gRow);
+    card.appendChild(fRow);
+    card.appendChild(qRow);
+    peqView.appendChild(card);
+  });
+
+  // View 3: Effect Rack (Delay + Reverb)
+  const fxView = document.createElement('div');
+  fxView.className = 'livia-fx-panel';
+
+  const fxCard = document.createElement('div');
+  fxCard.className = 'livia-fx-card';
+
+  const fxTop = document.createElement('div');
+  fxTop.style.display = 'flex';
+  fxTop.style.justifyContent = 'space-between';
+  fxTop.style.alignItems = 'center';
+
+  const fxTitle = document.createElement('span');
+  fxTitle.style.fontSize = '10px';
+  fxTitle.style.fontWeight = '800';
+  fxTitle.style.color = '#f5b041';
+  fxTitle.textContent = 'FX RACK';
+
+  const fxOnBtn = document.createElement('button');
+  fxOnBtn.className = 'livia-btn';
+  fxOnBtn.textContent = 'FX ON';
+  fxOnBtn.addEventListener('click', () => {
+    fxEnabled = !fxEnabled;
+    fxOnBtn.textContent = fxEnabled ? 'FX ON' : 'FX OFF';
+    fxOnBtn.classList.toggle('active', !fxEnabled);
+    rebuildChain();
+  });
+
+  fxTop.appendChild(fxTitle);
+  fxTop.appendChild(fxOnBtn);
+
+  function makeSlider(labelText, min, max, step, init, fmt, onVal) {
+    const wrap = document.createElement('div');
+    wrap.className = 'livia-mini-row';
+    const l = document.createElement('span');
+    l.textContent = `${labelText}: ${fmt(init)}`;
+    const inp = document.createElement('input');
+    inp.type = 'range';
+    inp.className = 'livia-range';
+    inp.min = String(min);
+    inp.max = String(max);
+    inp.step = String(step);
+    inp.value = String(init);
+    inp.addEventListener('input', () => {
+      const v = parseFloat(inp.value);
+      l.textContent = `${labelText}: ${fmt(v)}`;
+      onVal(v);
+    });
+    wrap.appendChild(l);
+    wrap.appendChild(inp);
+    return wrap;
+  }
+
+  fxCard.appendChild(fxTop);
+  fxCard.appendChild(
+    makeSlider('FX MIX', 0, 100, 1, 0, (v) => `${Math.round(v)}%`, (v) => {
+      const wet = v / 100;
+      fxSendGain.gain.setTargetAtTime(wet, ctx.currentTime, 0.025);
+      fxReturnGain.gain.setTargetAtTime(wet * 0.85, ctx.currentTime, 0.025);
     })
   );
-
-  row.appendChild(
-    createVerticalFader({
-      label: 'SUB',
-      tagClass: 'sub-tag',
-      min: -12,
-      max: 12,
-      initial: 0,
-      unit: 'dB',
-      snapZero: true,
-      onChange: (v) => {
-        subShelf.gain.setTargetAtTime(v, ctx.currentTime, 0.015);
-      },
+  fxCard.appendChild(
+    makeSlider('DELAY', 50, 900, 10, 280, (v) => `${Math.round(v)}ms`, (v) => {
+      delayNode.delayTime.setTargetAtTime(v / 1000, ctx.currentTime, 0.025);
     })
   );
-
-  row.appendChild(
-    createVerticalFader({
-      label: 'LOW',
-      min: -12,
-      max: 12,
-      initial: 0,
-      unit: 'dB',
-      snapZero: true,
-      onChange: (v) => {
-        lowShelf.gain.setTargetAtTime(v, ctx.currentTime, 0.015);
-      },
+  fxCard.appendChild(
+    makeSlider('FEEDBACK', 0, 80, 1, 35, (v) => `${Math.round(v)}%`, (v) => {
+      delayFeedback.gain.setTargetAtTime(v / 100, ctx.currentTime, 0.025);
     })
   );
-
-  row.appendChild(
-    createVerticalFader({
-      label: 'MID',
-      min: -12,
-      max: 12,
-      initial: 0,
-      unit: 'dB',
-      snapZero: true,
-      onChange: (v) => {
-        midPeak.gain.setTargetAtTime(v, ctx.currentTime, 0.015);
-      },
+  fxCard.appendChild(
+    makeSlider('REVERB', 0, 100, 1, 25, (v) => `${Math.round(v)}%`, (v) => {
+      reverbGain.gain.setTargetAtTime(v / 100, ctx.currentTime, 0.025);
     })
   );
+  fxView.appendChild(fxCard);
 
-  row.appendChild(
-    createVerticalFader({
-      label: 'HIGH',
-      min: -12,
-      max: 12,
-      initial: 0,
-      unit: 'dB',
-      snapZero: true,
-      onChange: (v) => {
-        highShelf.gain.setTargetAtTime(v, ctx.currentTime, 0.015);
-      },
-    })
-  );
+  // View 4: HPF, SUB & LIMITER
+  const dlmsView = document.createElement('div');
+  dlmsView.className = 'livia-scroll-row';
 
-  row.appendChild(
-    createVerticalFader({
-      label: 'LIM',
-      tagClass: 'lim-tag',
-      min: -24,
-      max: 0,
-      initial: 0,
-      unit: 'dB',
-      onChange: (v) => {
-        limiter.threshold.setTargetAtTime(v, ctx.currentTime, 0.015);
-      },
-    })
-  );
+  const hpfFader = createVerticalFader({
+    label: 'HPF',
+    min: 20,
+    max: 250,
+    initial: 32,
+    unit: 'Hz',
+    onChange: (v) => hpf.frequency.setTargetAtTime(v, ctx.currentTime, 0.025),
+  });
+  const subFader = createVerticalFader({
+    label: 'SUB',
+    min: -12,
+    max: 12,
+    initial: 1.5,
+    unit: 'dB',
+    snapZero: true,
+    onChange: (v) => subShelf.gain.setTargetAtTime(v, ctx.currentTime, 0.025),
+  });
+  const limFader = createVerticalFader({
+    label: 'LIM',
+    min: -24,
+    max: 0,
+    initial: -1,
+    unit: 'dB',
+    onChange: (v) => limiter.threshold.setTargetAtTime(v, ctx.currentTime, 0.025),
+  });
 
-  row.appendChild(
-    createVerticalFader({
-      label: 'MASTER',
-      min: -12,
-      max: 6,
-      initial: 0,
-      unit: 'dB',
-      snapZero: true,
-      onChange: (v) => {
-        const linear = Math.pow(10, v / 20);
-        masterGain.gain.setTargetAtTime(linear, ctx.currentTime, 0.015);
-      },
-    })
-  );
+  dlmsView.appendChild(hpfFader.strip);
+  dlmsView.appendChild(subFader.strip);
+  dlmsView.appendChild(limFader.strip);
 
-  panel.appendChild(header);
-  panel.appendChild(row);
+  // Kurva WARM VOCAL: warm tebal (80-160Hz), de-mud (250-400Hz), vokal jernih (1.25k-2.5k), clarity lebar (8k-20k)
+  const warmVocalCurve = {
+    80: 1.5,
+    100: 2.0,
+    125: 2.0,
+    160: 1.5,
+    250: -1.0,
+    315: -1.5,
+    400: -1.0,
+    1250: 1.0,
+    1600: 1.5,
+    2000: 1.5,
+    2500: 1.0,
+    3150: -0.5,
+    4000: -0.5,
+    8000: 1.5,
+    10000: 2.0,
+    12500: 2.5,
+    16000: 3.0,
+    18000: 2.5,
+    20000: 2.0,
+  };
+
+  warmVocalBtn.addEventListener('click', () => {
+    if (ctx.state === 'suspended') ctx.resume();
+    geqVuList.forEach((item) => {
+      const target = warmVocalCurve[item.freq] || 0;
+      item.setVal(target, true);
+    });
+    hpfFader.setVal(32, true);
+    subFader.setVal(1.5, true);
+    limFader.setVal(-1.0, true);
+  });
+
+  flatBtn.addEventListener('click', () => {
+    if (ctx.state === 'suspended') ctx.resume();
+    geqVuList.forEach((item) => item.setVal(0, true));
+    hpfFader.setVal(30, true);
+    subFader.setVal(0, true);
+    limFader.setVal(-1.0, true);
+  });
+
+  const views = { geq32: geqView, peq: peqView, fx: fxView, dlms: dlmsView };
+
+  function switchTab(id) {
+    Object.keys(views).forEach((k) => {
+      views[k].style.display = k === id ? 'flex' : 'none';
+      if (tabButtons[k]) tabButtons[k].classList.toggle('active', k === id);
+    });
+  }
+
+  tabNames.forEach((t) => {
+    const btn = document.createElement('button');
+    btn.className = 'livia-tab';
+    btn.textContent = t.label;
+    btn.addEventListener('click', () => switchTab(t.id));
+    tabButtons[t.id] = btn;
+    tabs.appendChild(btn);
+  });
+
+  workArea.appendChild(geqView);
+  workArea.appendChild(peqView);
+  workArea.appendChild(fxView);
+  workArea.appendChild(dlmsView);
+  switchTab('geq32');
+
+  // Master Volume permanen di sisi kanan
+  const masterFader = createVerticalFader({
+    label: 'MASTER',
+    min: -24,
+    max: 6,
+    initial: 0,
+    unit: 'dB',
+    snapZero: true,
+    isMaster: true,
+    onChange: (v) => {
+      const linear = Math.pow(10, v / 20);
+      masterGain.gain.setTargetAtTime(linear, ctx.currentTime, 0.025);
+    },
+  });
+
+  mainGrid.appendChild(workArea);
+  mainGrid.appendChild(masterFader.strip);
+
+  let hidden = false;
+  hideBtn.addEventListener('click', () => {
+    hidden = !hidden;
+    mainGrid.style.display = hidden ? 'none' : 'flex';
+    hideBtn.textContent = hidden ? 'SHOW' : 'HIDE';
+  });
+
+  panel.appendChild(topBar);
+  panel.appendChild(mainGrid);
   document.body.appendChild(panel);
+
+  // Real-time LED VU per 32 channel + Master VU + Limiter GR
+  const bins = new Uint8Array(masterAnalyser.frequencyBinCount);
+
+  function updateMeters() {
+    if (!hidden && audioSource && ctx.state === 'running') {
+      masterAnalyser.getByteFrequencyData(bins);
+      const nyquist = ctx.sampleRate / 2;
+      const binWidth = nyquist / bins.length;
+
+      let totalEnergy = 0;
+      for (let i = 0; i < geqVuList.length; i++) {
+        const item = geqVuList[i];
+        const centerIdx = Math.max(0, Math.min(bins.length - 1, Math.round(item.freq / binWidth)));
+        const span = Math.max(1, Math.round(centerIdx * 0.15));
+        let sum = 0;
+        let cnt = 0;
+        for (let k = Math.max(0, centerIdx - span); k <= Math.min(bins.length - 1, centerIdx + span); k++) {
+          sum += bins[k];
+          cnt++;
+        }
+        const avg = cnt > 0 ? (sum / cnt) / 255 : 0;
+        const gainFactor = Math.pow(10, geqFilters[i].filter.gain.value / 20);
+        const pct = Math.min(100, avg * gainFactor * 145);
+        item.vuFill.style.height = `${pct.toFixed(1)}%`;
+        totalEnergy += avg;
+      }
+
+      const masterAvg = (totalEnergy / geqVuList.length) * Math.max(0, masterGain.gain.value);
+      const masterPct = Math.min(100, masterAvg * 175);
+      masterFader.vuFill.style.height = `${masterPct.toFixed(1)}%`;
+
+      const gr = typeof limiter.reduction === 'number' ? Math.min(0, limiter.reduction) : 0;
+      const grAbs = Math.abs(gr);
+      grFill.style.width = `${Math.min(100, (grAbs / 18) * 100).toFixed(1)}%`;
+      grTxt.textContent = `${gr.toFixed(1)}dB`;
+    } else {
+      for (const item of geqVuList) item.vuFill.style.height = '0%';
+      masterFader.vuFill.style.height = '0%';
+      grFill.style.width = '0%';
+      grTxt.textContent = '0.0dB';
+    }
+
+    requestAnimationFrame(updateMeters);
+  }
+
+  requestAnimationFrame(updateMeters);
 })();
