@@ -67,29 +67,78 @@ public class MainActivity extends AppCompatActivity {
                 "      open: false," +
                 "      muted: { SUB:false, LOW:false, MID:false, HIGH:false }," +
                 "      chDb: { SUB:0, LOW:0, MID:0, HIGH:0 }," +
-                "      analyser: null, dataArr: null, connectedEl: null, ctx: null" +
+                "      analyser: null, dataArr: null, connectedEl: null, ctx: null," +
+                "      masterGain: null, filters: null, chGains: null, audioHooked: false" +
                 "    };" +
                 "  }" +
                 "  var st = window.__LIVIA_DSP_STATE__;" +
 
                 "  function fmtDb(v){ return (v > 0 ? '+' : '') + Number(v).toFixed(1) + ' dB'; }" +
+                "  function dbToLin(db){ return Math.pow(10, Number(db || 0) / 20); }" +
+
+                "  function applyAudioParams(){" +
+                "    try {" +
+                "      if (st.ctx && st.ctx.state === 'suspended') { st.ctx.resume(); }" +
+                "      if (st.masterGain) {" +
+                "        var anySoloActive = !(st.muted.SUB && st.muted.LOW && st.muted.MID && st.muted.HIGH);" +
+                "        var mVal = anySoloActive ? dbToLin(st.masterDb) : 0;" +
+                "        st.masterGain.gain.setTargetAtTime(mVal, st.ctx.currentTime, 0.02);" +
+                "      }" +
+                "      if (st.filters && st.chGains) {" +
+                "        var names = ['SUB','LOW','MID','HIGH'];" +
+                "        for (var i = 0; i < names.length; i++) {" +
+                "          var k = names[i];" +
+                "          var dbVal = st.muted[k] ? -36 : (st.chDb[k] || 0);" +
+                "          if (st.filters[k]) {" +
+                "            if (k === 'SUB') {" +
+                "              st.filters[k].gain.setTargetAtTime(st.muted[k] ? -24 : (st.chDb[k] || 0), st.ctx.currentTime, 0.02);" +
+                "            } else {" +
+                "              st.filters[k].gain.setTargetAtTime(dbVal, st.ctx.currentTime, 0.02);" +
+                "            }" +
+                "          }" +
+                "          if (st.chGains[k]) {" +
+                "            st.chGains[k].gain.setTargetAtTime(st.muted[k] ? 0 : dbToLin(st.chDb[k] || 0), st.ctx.currentTime, 0.02);" +
+                "          }" +
+                "        }" +
+                "      }" +
+                "    } catch (e) {}" +
+                "  }" +
 
                 "  function tryHookAudio(){" +
                 "    try {" +
                 "      var vid = document.querySelector('video, audio');" +
-                "      if (!vid || vid === st.connectedEl) return;" +
+                "      if (!vid) return;" +
+                "      if (vid === st.connectedEl && st.audioHooked) { applyAudioParams(); return; }" +
                 "      var AudioCtx = window.AudioContext || window.webkitAudioContext;" +
                 "      if (!AudioCtx) return;" +
                 "      if (!st.ctx) st.ctx = new AudioCtx();" +
                 "      if (st.ctx.state === 'suspended') st.ctx.resume();" +
                 "      var src = st.ctx.createMediaElementSource(vid);" +
-                "      var an = st.ctx.createAnalyser();" +
-                "      an.fftSize = 256;" +
-                "      src.connect(an);" +
+
+                "      var fSub = st.ctx.createBiquadFilter(); fSub.type = 'lowshelf'; fSub.frequency.value = 95; fSub.gain.value = 0;" +
+                "      var fLow = st.ctx.createBiquadFilter(); fLow.type = 'lowshelf'; fLow.frequency.value = 240; fLow.gain.value = 0;" +
+                "      var fMid = st.ctx.createBiquadFilter(); fMid.type = 'peaking'; fMid.frequency.value = 1200; fMid.Q.value = 1.0; fMid.gain.value = 0;" +
+                "      var fHigh = st.ctx.createBiquadFilter(); fHigh.type = 'highshelf'; fHigh.frequency.value = 4800; fHigh.gain.value = 0;" +
+
+                "      var mGain = st.ctx.createGain(); mGain.gain.value = dbToLin(st.masterDb);" +
+                "      var an = st.ctx.createAnalyser(); an.fftSize = 256;" +
+
+                "      src.connect(fSub);" +
+                "      fSub.connect(fLow);" +
+                "      fLow.connect(fMid);" +
+                "      fMid.connect(fHigh);" +
+                "      fHigh.connect(mGain);" +
+                "      mGain.connect(an);" +
                 "      an.connect(st.ctx.destination);" +
+
+                "      st.filters = { SUB: fSub, LOW: fLow, MID: fMid, HIGH: fHigh };" +
+                "      st.chGains = { SUB: null, LOW: null, MID: null, HIGH: null };" +
+                "      st.masterGain = mGain;" +
                 "      st.analyser = an;" +
                 "      st.dataArr = new Uint8Array(an.frequencyBinCount);" +
                 "      st.connectedEl = vid;" +
+                "      st.audioHooked = true;" +
+                "      applyAudioParams();" +
                 "    } catch (e) {}" +
                 "  }" +
 
@@ -155,6 +204,7 @@ public class MainActivity extends AppCompatActivity {
                 "      var v = parseFloat(mSl.value) || 0;" +
                 "      st.masterDb = v;" +
                 "      mTxt.textContent = 'MASTER: ' + fmtDb(v);" +
+                "      applyAudioParams();" +
                 "    };" +
                 "    mRow.appendChild(mTxt); mRow.appendChild(mSl); mRow.appendChild(mClip);" +
                 "    drawer.appendChild(mRow);" +
@@ -218,12 +268,14 @@ public class MainActivity extends AppCompatActivity {
                 "          var v = parseFloat(faderEl.value) || 0;" +
                 "          st.chDb[chKey] = v;" +
                 "          dbEl.textContent = fmtDb(v);" +
+                "          applyAudioParams();" +
                 "        };" +
                 "        btnRef.onclick = function(){" +
                 "          var nextMute = !st.muted[chKey];" +
                 "          st.muted[chKey] = nextMute;" +
                 "          btnRef.textContent = nextMute ? 'MUTE' : 'ON';" +
                 "          btnRef.style.background = nextMute ? '#dc2626' : '#16a34a';" +
+                "          applyAudioParams();" +
                 "        };" +
                 "      })(name, vFader, cDbTxt, cBtn);" +
 
