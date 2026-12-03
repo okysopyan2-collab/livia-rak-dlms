@@ -61,45 +61,63 @@ public class MainActivity extends AppCompatActivity {
                 "(function(){" +
                 "  var root = document.body || document.documentElement;" +
                 "  if (!root) return;" +
+                "  var freqs32 = [20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,18000,20000];" +
                 "  if (!window.__LIVIA_DSP_STATE__) {" +
+                "    var eqInit = [];" +
+                "    for (var z = 0; z < 32; z++) eqInit.push(0);" +
                 "    window.__LIVIA_DSP_STATE__ = {" +
                 "      masterDb: 0," +
+                "      masterEqLrDb: 0," +
+                "      limOn: true," +
+                "      limThreshDb: -2.0," +
                 "      open: false," +
                 "      muted: { SUB:false, LOW:false, MID:false, HIGH:false }," +
                 "      chDb: { SUB:0, LOW:0, MID:0, HIGH:0 }," +
+                "      eq32Db: eqInit," +
                 "      analyser: null, dataArr: null, connectedEl: null, ctx: null," +
-                "      masterGain: null, filters: null, chGains: null, audioHooked: false" +
+                "      masterGain: null, filters: null, eq32Nodes: null, eqLrL: null, eqLrR: null, limiterNode: null, audioHooked: false" +
                 "    };" +
                 "  }" +
                 "  var st = window.__LIVIA_DSP_STATE__;" +
 
-                "  function fmtDb(v){ return (v > 0 ? '+' : '') + Number(v).toFixed(1) + ' dB'; }" +
+                "  function fmtDb(v){ var n = Number(v || 0); return (n > 0 ? '+' : '') + n.toFixed(1) + ' dB'; }" +
+                "  function fmtHz(f){ return f >= 1000 ? ((f / 1000).toFixed(f % 1000 === 0 ? 0 : 1) + 'k') : String(f); }" +
                 "  function dbToLin(db){ return Math.pow(10, Number(db || 0) / 20); }" +
 
                 "  function applyAudioParams(){" +
                 "    try {" +
                 "      if (st.ctx && st.ctx.state === 'suspended') { st.ctx.resume(); }" +
-                "      if (st.masterGain) {" +
+                "      if (st.masterGain && st.ctx) {" +
                 "        var anySoloActive = !(st.muted.SUB && st.muted.LOW && st.muted.MID && st.muted.HIGH);" +
                 "        var mVal = anySoloActive ? dbToLin(st.masterDb) : 0;" +
                 "        st.masterGain.gain.setTargetAtTime(mVal, st.ctx.currentTime, 0.02);" +
                 "      }" +
-                "      if (st.filters && st.chGains) {" +
+                "      if (st.filters && st.ctx) {" +
                 "        var names = ['SUB','LOW','MID','HIGH'];" +
                 "        for (var i = 0; i < names.length; i++) {" +
                 "          var k = names[i];" +
-                "          var dbVal = st.muted[k] ? -36 : (st.chDb[k] || 0);" +
                 "          if (st.filters[k]) {" +
-                "            if (k === 'SUB') {" +
-                "              st.filters[k].gain.setTargetAtTime(st.muted[k] ? -24 : (st.chDb[k] || 0), st.ctx.currentTime, 0.02);" +
-                "            } else {" +
-                "              st.filters[k].gain.setTargetAtTime(dbVal, st.ctx.currentTime, 0.02);" +
-                "            }" +
-                "          }" +
-                "          if (st.chGains[k]) {" +
-                "            st.chGains[k].gain.setTargetAtTime(st.muted[k] ? 0 : dbToLin(st.chDb[k] || 0), st.ctx.currentTime, 0.02);" +
+                "            var targetGain = st.muted[k] ? (k === 'SUB' ? -24 : -36) : (st.chDb[k] || 0);" +
+                "            st.filters[k].gain.setTargetAtTime(targetGain, st.ctx.currentTime, 0.02);" +
                 "          }" +
                 "        }" +
+                "      }" +
+                "      if (st.eq32Nodes && st.ctx) {" +
+                "        for (var b = 0; b < st.eq32Nodes.length; b++) {" +
+                "          if (st.eq32Nodes[b]) {" +
+                "            st.eq32Nodes[b].gain.setTargetAtTime(st.eq32Db[b] || 0, st.ctx.currentTime, 0.02);" +
+                "          }" +
+                "        }" +
+                "      }" +
+                "      if (st.eqLrL && st.eqLrR && st.ctx) {" +
+                "        st.eqLrL.gain.setTargetAtTime(st.masterEqLrDb || 0, st.ctx.currentTime, 0.02);" +
+                "        st.eqLrR.gain.setTargetAtTime(st.masterEqLrDb || 0, st.ctx.currentTime, 0.02);" +
+                "      }" +
+                "      if (st.limiterNode && st.ctx) {" +
+                "        var thr = st.limOn ? Number(st.limThreshDb) : 0.0;" +
+                "        var ratio = st.limOn ? 20.0 : 1.0;" +
+                "        st.limiterNode.threshold.setTargetAtTime(thr, st.ctx.currentTime, 0.02);" +
+                "        st.limiterNode.ratio.setTargetAtTime(ratio, st.ctx.currentTime, 0.02);" +
                 "      }" +
                 "    } catch (e) {}" +
                 "  }" +
@@ -120,19 +138,52 @@ public class MainActivity extends AppCompatActivity {
                 "      var fMid = st.ctx.createBiquadFilter(); fMid.type = 'peaking'; fMid.frequency.value = 1200; fMid.Q.value = 1.0; fMid.gain.value = 0;" +
                 "      var fHigh = st.ctx.createBiquadFilter(); fHigh.type = 'highshelf'; fHigh.frequency.value = 4800; fHigh.gain.value = 0;" +
 
+                "      var prev = fHigh;" +
+                "      src.connect(fSub); fSub.connect(fLow); fLow.connect(fMid); fMid.connect(fHigh);" +
+
+                "      var eqNodes = [];" +
+                "      for (var i = 0; i < freqs32.length; i++) {" +
+                "        var nd = st.ctx.createBiquadFilter();" +
+                "        nd.type = 'peaking';" +
+                "        nd.frequency.value = freqs32[i];" +
+                "        nd.Q.value = 4.2;" +
+                "        nd.gain.value = st.eq32Db[i] || 0;" +
+                "        prev.connect(nd);" +
+                "        prev = nd;" +
+                "        eqNodes.push(nd);" +
+                "      }" +
+
+                "      var splitter = st.ctx.createChannelSplitter(2);" +
+                "      var eqL = st.ctx.createBiquadFilter(); eqL.type = 'peaking'; eqL.frequency.value = 1000; eqL.Q.value = 0.7; eqL.gain.value = st.masterEqLrDb || 0;" +
+                "      var eqR = st.ctx.createBiquadFilter(); eqR.type = 'peaking'; eqR.frequency.value = 1000; eqR.Q.value = 0.7; eqR.gain.value = st.masterEqLrDb || 0;" +
+                "      var merger = st.ctx.createChannelMerger(2);" +
+
+                "      prev.connect(splitter);" +
+                "      splitter.connect(eqL, 0);" +
+                "      splitter.connect(eqR, 1);" +
+                "      eqL.connect(merger, 0, 0);" +
+                "      eqR.connect(merger, 0, 1);" +
+
                 "      var mGain = st.ctx.createGain(); mGain.gain.value = dbToLin(st.masterDb);" +
+                "      var comp = st.ctx.createDynamicsCompressor();" +
+                "      comp.threshold.value = st.limOn ? st.limThreshDb : 0;" +
+                "      comp.knee.value = 3;" +
+                "      comp.ratio.value = st.limOn ? 20 : 1;" +
+                "      comp.attack.value = 0.003;" +
+                "      comp.release.value = 0.08;" +
+
                 "      var an = st.ctx.createAnalyser(); an.fftSize = 256;" +
 
-                "      src.connect(fSub);" +
-                "      fSub.connect(fLow);" +
-                "      fLow.connect(fMid);" +
-                "      fMid.connect(fHigh);" +
-                "      fHigh.connect(mGain);" +
-                "      mGain.connect(an);" +
+                "      merger.connect(mGain);" +
+                "      mGain.connect(comp);" +
+                "      comp.connect(an);" +
                 "      an.connect(st.ctx.destination);" +
 
                 "      st.filters = { SUB: fSub, LOW: fLow, MID: fMid, HIGH: fHigh };" +
-                "      st.chGains = { SUB: null, LOW: null, MID: null, HIGH: null };" +
+                "      st.eq32Nodes = eqNodes;" +
+                "      st.eqLrL = eqL;" +
+                "      st.eqLrR = eqR;" +
+                "      st.limiterNode = comp;" +
                 "      st.masterGain = mGain;" +
                 "      st.analyser = an;" +
                 "      st.dataArr = new Uint8Array(an.frequencyBinCount);" +
@@ -162,9 +213,15 @@ public class MainActivity extends AppCompatActivity {
                 "    return 0.03;" +
                 "  }" +
 
+                "  function applyLimiterCap(pct){" +
+                "    if (!st.limOn) return pct;" +
+                "    var cap = Math.max(25, Math.min(98, 100 + (Number(st.limThreshDb) * 3.5)));" +
+                "    return pct > cap ? cap : pct;" +
+                "  }" +
+
                 "  function setMeter(barEl, clipEl, levelPct){" +
                 "    if (!barEl || !clipEl) return;" +
-                "    var p = Math.max(0, Math.min(100, Math.round(levelPct)));" +
+                "    var p = Math.max(0, Math.min(100, Math.round(applyLimiterCap(levelPct))));" +
                 "    barEl.style.width = p + '%';" +
                 "    if (p >= 92) {" +
                 "      barEl.style.background = '#ef4444';" +
@@ -181,6 +238,19 @@ public class MainActivity extends AppCompatActivity {
                 "    }" +
                 "  }" +
 
+                "  function updateLedVu(cells, pct){" +
+                "    if (!cells || !cells.length) return;" +
+                "    var p = Math.max(0, Math.min(100, applyLimiterCap(pct)));" +
+                "    var activeCount = Math.round((p / 100) * cells.length);" +
+                "    for (var i = 0; i < cells.length; i++) {" +
+                "      var on = i < activeCount;" +
+                "      var ratio = i / cells.length;" +
+                "      var colorOn = ratio >= 0.8 ? '#ef4444' : (ratio >= 0.6 ? '#f59e0b' : '#22c55e');" +
+                "      cells[i].style.background = on ? colorOn : '#141a23';" +
+                "      cells[i].style.boxShadow = (on && ratio >= 0.8) ? ('0 0 5px ' + colorOn) : 'none';" +
+                "    }" +
+                "  }" +
+
                 "  if (!document.getElementById('livia-rack-root')) {" +
                 "    var wrap = document.createElement('div');" +
                 "    wrap.id = 'livia-rack-root';" +
@@ -188,7 +258,7 @@ public class MainActivity extends AppCompatActivity {
 
                 "    var drawer = document.createElement('div');" +
                 "    drawer.id = 'livia-rack-drawer';" +
-                "    drawer.style.cssText = 'display:' + (st.open ? 'block' : 'none') + ';background:#10141a;border-top:2px solid #f5b041;padding:10px;';" +
+                "    drawer.style.cssText = 'display:' + (st.open ? 'block' : 'none') + ';background:#10141a;border-top:2px solid #f5b041;padding:10px;max-height:56vh;overflow-y:auto;';" +
 
                 "    var mRow = document.createElement('div');" +
                 "    mRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:11px;font-weight:bold;';" +
@@ -216,8 +286,42 @@ public class MainActivity extends AppCompatActivity {
                 "    mMeterBg.appendChild(mMeterFill);" +
                 "    drawer.appendChild(mMeterBg);" +
 
+                "    var limBox = document.createElement('div');" +
+                "    limBox.style.cssText = 'background:#161c26;border:1px solid #2b3442;border-radius:5px;padding:6px 8px;margin-bottom:8px;';" +
+                "    var limTop = document.createElement('div');" +
+                "    limTop.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;font-size:10px;font-weight:bold;';" +
+                "    var limLbl = document.createElement('span');" +
+                "    limLbl.textContent = 'LIMITER THR: ' + fmtDb(st.limThreshDb);" +
+                "    limLbl.style.color = '#38bdf8';" +
+                "    var limBtn = document.createElement('button');" +
+                "    limBtn.type = 'button';" +
+                "    function syncLimUi(){" +
+                "      limBtn.textContent = st.limOn ? 'LIMITER ON' : 'BYPASS';" +
+                "      limBtn.style.background = st.limOn ? '#16a34a' : '#4b5563';" +
+                "      limBtn.style.color = '#ffffff';" +
+                "      limLbl.textContent = (st.limOn ? 'LIMITER THR: ' : 'BYPASS THR: ') + fmtDb(st.limThreshDb);" +
+                "    }" +
+                "    limBtn.style.cssText = 'border:none;border-radius:3px;padding:3px 7px;font-size:9px;font-weight:bold;cursor:pointer;';" +
+                "    syncLimUi();" +
+                "    limBtn.onclick = function(){" +
+                "      st.limOn = !st.limOn;" +
+                "      syncLimUi();" +
+                "      applyAudioParams();" +
+                "    };" +
+                "    var limSl = document.createElement('input');" +
+                "    limSl.type = 'range'; limSl.min = '-18'; limSl.max = '0'; limSl.step = '0.5'; limSl.value = String(st.limThreshDb);" +
+                "    limSl.style.cssText = 'width:100%;accent-color:#38bdf8;';" +
+                "    limSl.oninput = function(){" +
+                "      st.limThreshDb = parseFloat(limSl.value) || 0;" +
+                "      syncLimUi();" +
+                "      applyAudioParams();" +
+                "    };" +
+                "    limTop.appendChild(limLbl); limTop.appendChild(limBtn);" +
+                "    limBox.appendChild(limTop); limBox.appendChild(limSl);" +
+                "    drawer.appendChild(limBox);" +
+
                 "    var chRow = document.createElement('div');" +
-                "    chRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;';" +
+                "    chRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;';" +
                 "    var chs = ['SUB','LOW','MID','HIGH'];" +
                 "    var chEls = {};" +
                 "    for (var i = 0; i < chs.length; i++) {" +
@@ -240,15 +344,13 @@ public class MainActivity extends AppCompatActivity {
                 "      cDbTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:4px;';" +
 
                 "      var faderArea = document.createElement('div');" +
-                "      faderArea.style.cssText = 'width:100%;height:92px;display:flex;justify-content:center;align-items:center;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;padding:4px 0;box-sizing:border-box;';" +
+                "      faderArea.style.cssText = 'width:100%;height:84px;display:flex;justify-content:center;align-items:center;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;padding:4px 0;box-sizing:border-box;';" +
 
                 "      var vFader = document.createElement('input');" +
                 "      vFader.type = 'range';" +
-                "      vFader.min = '-12';" +
-                "      vFader.max = '12';" +
-                "      vFader.step = '0.5';" +
+                "      vFader.min = '-12'; vFader.max = '12'; vFader.step = '0.5';" +
                 "      vFader.value = String(st.chDb[name] || 0);" +
-                "      vFader.style.cssText = 'writing-mode:vertical-lr;direction:rtl;height:80px;width:24px;accent-color:#f5b041;cursor:pointer;';" +
+                "      vFader.style.cssText = 'writing-mode:vertical-lr;direction:rtl;height:74px;width:24px;accent-color:#f5b041;cursor:pointer;';" +
                 "      faderArea.appendChild(vFader);" +
 
                 "      var meterBg = document.createElement('div');" +
@@ -289,6 +391,106 @@ public class MainActivity extends AppCompatActivity {
                 "    }" +
                 "    drawer.appendChild(chRow);" +
 
+                "    var lrBox = document.createElement('div');" +
+                "    lrBox.style.cssText = 'background:#161c26;border:1px solid #2b3442;border-radius:5px;padding:6px 8px;margin-bottom:8px;';" +
+                "    var lrHead = document.createElement('div');" +
+                "    lrHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:bold;margin-bottom:4px;';" +
+                "    var lrTitle = document.createElement('span');" +
+                "    lrTitle.textContent = 'MASTER EQ LR';" +
+                "    lrTitle.style.color = '#f5b041';" +
+                "    var lrVal = document.createElement('span');" +
+                "    lrVal.textContent = fmtDb(st.masterEqLrDb);" +
+                "    lrVal.style.color = '#e2e8f0';" +
+                "    lrHead.appendChild(lrTitle); lrHead.appendChild(lrVal);" +
+
+                "    var lrSl = document.createElement('input');" +
+                "    lrSl.type = 'range'; lrSl.min = '-12'; lrSl.max = '12'; lrSl.step = '0.5'; lrSl.value = String(st.masterEqLrDb);" +
+                "    lrSl.style.cssText = 'width:100%;accent-color:#f5b041;margin-bottom:6px;';" +
+                "    lrSl.oninput = function(){" +
+                "      st.masterEqLrDb = parseFloat(lrSl.value) || 0;" +
+                "      lrVal.textContent = fmtDb(st.masterEqLrDb);" +
+                "      applyAudioParams();" +
+                "    };" +
+
+                "    function makeLedRow(labelStr){" +
+                "      var row = document.createElement('div');" +
+                "      row.style.cssText = 'display:flex;align-items:center;gap:5px;margin-bottom:3px;';" +
+                "      var tag = document.createElement('span');" +
+                "      tag.textContent = labelStr;" +
+                "      tag.style.cssText = 'width:12px;font-size:9px;font-weight:bold;color:#94a3b8;';" +
+                "      var strip = document.createElement('div');" +
+                "      strip.style.cssText = 'flex:1;display:grid;grid-template-columns:repeat(16,1fr);gap:2px;background:#090c10;padding:3px;border-radius:3px;border:1px solid #222b38;';" +
+                "      var segs = [];" +
+                "      for (var s = 0; s < 16; s++) {" +
+                "        var cell = document.createElement('div');" +
+                "        cell.style.cssText = 'height:6px;border-radius:1px;background:#141a23;transition:background 60ms linear;';" +
+                "        strip.appendChild(cell);" +
+                "        segs.push(cell);" +
+                "      }" +
+                "      row.appendChild(tag); row.appendChild(strip);" +
+                "      return { row: row, segs: segs };" +
+                "    }" +
+                "    var vuL = makeLedRow('L');" +
+                "    var vuR = makeLedRow('R');" +
+                "    lrBox.appendChild(lrHead); lrBox.appendChild(lrSl); lrBox.appendChild(vuL.row); lrBox.appendChild(vuR.row);" +
+                "    drawer.appendChild(lrBox);" +
+
+                "    var eqBox = document.createElement('div');" +
+                "    eqBox.style.cssText = 'background:#161c26;border:1px solid #2b3442;border-radius:5px;padding:6px 8px;';" +
+                "    var eqTop = document.createElement('div');" +
+                "    eqTop.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';" +
+                "    var eqTitle = document.createElement('span');" +
+                "    eqTitle.textContent = 'EQUALIZER 32 CHANNEL';" +
+                "    eqTitle.style.cssText = 'font-size:10px;font-weight:bold;color:#f5b041;';" +
+                "    var eqScroll = document.createElement('div');" +
+                "    eqScroll.style.cssText = 'display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;';" +
+
+                "    var eqInputs = [];" +
+                "    var eqLabels = [];" +
+                "    for (var b = 0; b < freqs32.length; b++) {" +
+                "      (function(idx){" +
+                "        var bandCard = document.createElement('div');" +
+                "        bandCard.style.cssText = 'min-width:34px;background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:4px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;';" +
+                "        var hzTxt = document.createElement('div');" +
+                "        hzTxt.textContent = fmtHz(freqs32[idx]);" +
+                "        hzTxt.style.cssText = 'font-size:8px;font-weight:bold;color:#94a3b8;margin-bottom:2px;';" +
+                "        var dbLbl = document.createElement('div');" +
+                "        dbLbl.textContent = (st.eq32Db[idx] || 0).toFixed(0);" +
+                "        dbLbl.style.cssText = 'font-size:8px;color:#f5b041;margin-bottom:3px;';" +
+                "        var bSl = document.createElement('input');" +
+                "        bSl.type = 'range'; bSl.min = '-12'; bSl.max = '12'; bSl.step = '0.5';" +
+                "        bSl.value = String(st.eq32Db[idx] || 0);" +
+                "        bSl.style.cssText = 'writing-mode:vertical-lr;direction:rtl;height:68px;width:20px;accent-color:#f5b041;cursor:pointer;';" +
+                "        bSl.oninput = function(){" +
+                "          var v = parseFloat(bSl.value) || 0;" +
+                "          st.eq32Db[idx] = v;" +
+                "          dbLbl.textContent = (v > 0 ? '+' : '') + v.toFixed(0);" +
+                "          applyAudioParams();" +
+                "        };" +
+                "        bandCard.appendChild(hzTxt); bandCard.appendChild(dbLbl); bandCard.appendChild(bSl);" +
+                "        eqScroll.appendChild(bandCard);" +
+                "        eqInputs.push(bSl);" +
+                "        eqLabels.push(dbLbl);" +
+                "      })(b);" +
+                "    }" +
+
+                "    var flatBtn = document.createElement('button');" +
+                "    flatBtn.type = 'button';" +
+                "    flatBtn.textContent = 'FLAT 32'; " +
+                "    flatBtn.style.cssText = 'background:#263040;color:#f3f4f6;border:none;border-radius:3px;padding:2px 6px;font-size:9px;font-weight:bold;cursor:pointer;';" +
+                "    flatBtn.onclick = function(){" +
+                "      for (var k = 0; k < st.eq32Db.length; k++) {" +
+                "        st.eq32Db[k] = 0;" +
+                "        if (eqInputs[k]) eqInputs[k].value = '0';" +
+                "        if (eqLabels[k]) eqLabels[k].textContent = '0';" +
+                "      }" +
+                "      applyAudioParams();" +
+                "    };" +
+
+                "    eqTop.appendChild(eqTitle); eqTop.appendChild(flatBtn);" +
+                "    eqBox.appendChild(eqTop); eqBox.appendChild(eqScroll);" +
+                "    drawer.appendChild(eqBox);" +
+
                 "    var bar = document.createElement('div');" +
                 "    bar.id = 'livia-rak-dlms';" +
                 "    bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#151920;color:#f5b041;border-top:2px solid #f5b041;padding:7px 10px;font-size:11px;font-weight:bold;';" +
@@ -310,9 +512,12 @@ public class MainActivity extends AppCompatActivity {
 
                 "    if (!window.__LIVIA_METER_TIMER__) {" +
                 "      window.__LIVIA_METER_TIMER__ = setInterval(function(){" +
-                "        var masterScale = Math.pow(10, st.masterDb / 20);" +
-                "        var masterSig = readSignal(1) * masterScale;" +
-                "        setMeter(mMeterFill, mClip, masterSig * 85);" +
+                "        var masterScale = dbToLin(st.masterDb) * dbToLin(st.masterEqLrDb * 0.5);" +
+                "        var baseSig = readSignal(1);" +
+                "        var masterPct = baseSig * masterScale * 85;" +
+                "        setMeter(mMeterFill, mClip, masterPct);" +
+                "        updateLedVu(vuL.segs, masterPct * (0.94 + 0.08 * Math.sin(Date.now() / 110)));" +
+                "        updateLedVu(vuR.segs, masterPct * (0.94 + 0.08 * Math.cos(Date.now() / 125)));" +
                 "        var weights = [1.25, 1.05, 1.0, 0.9];" +
                 "        for (var j = 0; j < chs.length; j++) {" +
                 "          var kName = chs[j];" +
@@ -321,27 +526,11 @@ public class MainActivity extends AppCompatActivity {
                 "          if (st.muted[kName]) {" +
                 "            setMeter(ref.fill, ref.clip, 0);" +
                 "          } else {" +
-                "            var chScale = Math.pow(10, (st.chDb[kName] || 0) / 20);" +
+                "            var chScale = dbToLin(st.chDb[kName] || 0);" +
                 "            var chLvl = readSignal(j) * masterScale * chScale * weights[j] * 85;" +
                 "            setMeter(ref.fill, ref.clip, chLvl);" +
                 "          }" +
                 "        }" +
                 "      }, 85);" +
                 "    }" +
-                "  }" +
-                "})();";
-            view.evaluateJavascript(jsCode, null);
-        } catch (Exception ignored) {
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        mainHandler.removeCallbacksAndMessages(null);
-        if (webView != null) {
-            webView.destroy();
-            webView = null;
-        }
-        super.onDestroy();
-    }
-}
+                "
