@@ -1,37 +1,28 @@
 (function () {
-  if (window.__LIVIA_RAK_DLMS__) return;
+  if (window.__LIVIA_RAK_DLMS__) {
+    if (typeof window.__LIVIA_ENSURE_MOUNT__ === 'function') {
+      window.__LIVIA_ENSURE_MOUNT__();
+    }
+    return;
+  }
   window.__LIVIA_RAK_DLMS__ = true;
 
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  const ctx = new AudioCtx();
+  let ctx = null;
+  let hpf = null;
+  let subShelf = null;
+  let limiter = null;
+  let fxSendGain = null;
+  let delayNode = null;
+  let delayFeedback = null;
+  let reverbConvolver = null;
+  let reverbGain = null;
+  let fxReturnGain = null;
+  let masterGain = null;
+  let masterAnalyser = null;
+  let peqBands = [];
+  let geqFilters = [];
+  let audioReady = false;
 
-  // 1. Pre-stage: HPF & SUB
-  const hpf = ctx.createBiquadFilter();
-  hpf.type = 'highpass';
-  hpf.frequency.value = 32;
-  hpf.Q.value = 0.707;
-
-  const subShelf = ctx.createBiquadFilter();
-  subShelf.type = 'lowshelf';
-  subShelf.frequency.value = 65;
-  subShelf.gain.value = 1.5;
-
-  // 2. Parametric EQ (4-Band PEQ): Warm Low, De-Mud, Vocal Presence, Wide Air
-  const peqBands = [
-    { name: 'P1', type: 'lowshelf',  freq: 120,   gain: 1.5,  q: 0.75 },
-    { name: 'P2', type: 'peaking',   freq: 320,   gain: -1.5, q: 1.35 },
-    { name: 'P3', type: 'peaking',   freq: 1800,  gain: 1.5,  q: 1.25 },
-    { name: 'P4', type: 'highshelf', freq: 10000, gain: 2.0,  q: 0.7 },
-  ].map((cfg) => {
-    const node = ctx.createBiquadFilter();
-    node.type = cfg.type;
-    node.frequency.value = cfg.freq;
-    node.Q.value = cfg.q;
-    node.gain.value = cfg.gain;
-    return { ...cfg, node };
-  });
-
-  // 3. Equalizer 32 Channel (32-Band ISO Frequencies) dengan Q halus
   const geqFreqs = [
     20, 25, 31.5, 40, 50, 63, 80, 100,
     125, 160, 200, 250, 315, 400, 500, 630,
@@ -39,38 +30,16 @@
     5000, 6300, 8000, 10000, 12500, 16000, 18000, 20000
   ];
 
-  const geqFilters = geqFreqs.map((freq) => {
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'peaking';
-    filter.frequency.value = freq;
-    filter.Q.value = 3.0;
-    filter.gain.value = 0;
-    return { freq, filter };
-  });
+  const peqConfigs = [
+    { name: 'P1', type: 'lowshelf',  freq: 120,   gain: 1.5,  q: 0.75 },
+    { name: 'P2', type: 'peaking',   freq: 320,   gain: -1.5, q: 1.35 },
+    { name: 'P3', type: 'peaking',   freq: 1800,  gain: 1.5,  q: 1.25 },
+    { name: 'P4', type: 'highshelf', freq: 10000, gain: 2.0,  q: 0.7 },
+  ];
 
-  // 4. Limiter halus (transparan & minim pumping)
-  const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -1;
-  limiter.knee.value = 6;
-  limiter.ratio.value = 12;
-  limiter.attack.value = 0.005;
-  limiter.release.value = 0.22;
-
-  // 5. Effect Section (Delay + Reverb + Dry/Wet)
-  const fxSendGain = ctx.createGain();
-  fxSendGain.gain.value = 0.0;
-
-  const delayNode = ctx.createDelay(2.0);
-  delayNode.delayTime.value = 0.28;
-
-  const delayFeedback = ctx.createGain();
-  delayFeedback.gain.value = 0.35;
-
-  const reverbConvolver = ctx.createConvolver();
-  function buildImpulse(seconds = 1.6, decay = 2.5) {
-    const rate = ctx.sampleRate;
-    const length = Math.floor(rate * seconds);
-    const impulse = ctx.createBuffer(2, length, rate);
+  function buildImpulse(sampleRate, seconds = 1.6, decay = 2.5) {
+    const length = Math.max(1, Math.floor(sampleRate * seconds));
+    const impulse = ctx.createBuffer(2, length, sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const data = impulse.getChannelData(ch);
       for (let i = 0; i < length; i++) {
@@ -80,21 +49,87 @@
     }
     return impulse;
   }
-  reverbConvolver.buffer = buildImpulse(1.6, 2.4);
 
-  const reverbGain = ctx.createGain();
-  reverbGain.gain.value = 0.25;
+  function initAudioEngine() {
+    if (audioReady) return true;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+      ctx = new AudioCtx();
 
-  const fxReturnGain = ctx.createGain();
-  fxReturnGain.gain.value = 0.0;
+      hpf = ctx.createBiquadFilter();
+      hpf.type = 'highpass';
+      hpf.frequency.value = 32;
+      hpf.Q.value = 0.707;
 
-  // 6. Master Volume & Analyser
-  const masterGain = ctx.createGain();
-  masterGain.gain.value = 1.0;
+      subShelf = ctx.createBiquadFilter();
+      subShelf.type = 'lowshelf';
+      subShelf.frequency.value = 65;
+      subShelf.gain.value = 1.5;
 
-  const masterAnalyser = ctx.createAnalyser();
-  masterAnalyser.fftSize = 2048;
-  masterAnalyser.smoothingTimeConstant = 0.8;
+      peqBands = peqConfigs.map((cfg) => {
+        const node = ctx.createBiquadFilter();
+        node.type = cfg.type;
+        node.frequency.value = cfg.freq;
+        node.Q.value = cfg.q;
+        node.gain.value = cfg.gain;
+        return { ...cfg, node };
+      });
+
+      geqFilters = geqFreqs.map((freq) => {
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'peaking';
+        filter.frequency.value = freq;
+        filter.Q.value = 3.0;
+        filter.gain.value = 0;
+        return { freq, filter };
+      });
+
+      limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -1;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.005;
+      limiter.release.value = 0.22;
+
+      fxSendGain = ctx.createGain();
+      fxSendGain.gain.value = 0.0;
+
+      delayNode = ctx.createDelay(2.0);
+      delayNode.delayTime.value = 0.28;
+
+      delayFeedback = ctx.createGain();
+      delayFeedback.gain.value = 0.35;
+
+      reverbConvolver = ctx.createConvolver();
+      reverbConvolver.buffer = buildImpulse(ctx.sampleRate, 1.6, 2.4);
+
+      reverbGain = ctx.createGain();
+      reverbGain.gain.value = 0.25;
+
+      fxReturnGain = ctx.createGain();
+      fxReturnGain.gain.value = 0.0;
+
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 1.0;
+
+      masterAnalyser = ctx.createAnalyser();
+      masterAnalyser.fftSize = 2048;
+      masterAnalyser.smoothingTimeConstant = 0.8;
+
+      audioReady = true;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function resumeCtx() {
+    if (!initAudioEngine()) return;
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  }
 
   let isBypass = false;
   let fxEnabled = true;
@@ -116,7 +151,7 @@
   }
 
   function rebuildChain() {
-    if (!audioSource) return;
+    if (!audioReady || !audioSource) return;
     try {
       disconnectAll();
 
@@ -160,24 +195,18 @@
 
       masterGain.connect(masterAnalyser);
       masterAnalyser.connect(ctx.destination);
-    } catch (err) {
-      console.error('Livia Rak DLMS chain error:', err);
-    }
+    } catch (_) {}
   }
 
   function hookYouTubeVideo(video) {
     if (!video || video.dataset.liviaHooked) return;
+    if (!initAudioEngine()) return;
     try {
       audioSource = ctx.createMediaElementSource(video);
       video.dataset.liviaHooked = 'true';
       rebuildChain();
-
-      video.addEventListener('play', () => {
-        if (ctx.state === 'suspended') ctx.resume();
-      });
-    } catch (err) {
-      console.error('Hook video gagal:', err);
-    }
+      video.addEventListener('play', () => resumeCtx());
+    } catch (_) {}
   }
 
   const style = document.createElement('style');
@@ -188,13 +217,13 @@
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 999999;
+      z-index: 2147483647;
       background: linear-gradient(180deg, #1b2028 0%, #101318 100%);
       border-top: 2px solid #394352;
       color: #eef2f7;
       font-family: sans-serif;
       padding: 6px 6px 9px;
-      box-shadow: 0 -8px 22px rgba(0,0,0,0.8);
+      box-shadow: 0 -8px 22px rgba(0,0,0,0.85);
       user-select: none;
     }
     .livia-top-bar {
@@ -343,7 +372,7 @@
     .livia-vu {
       position: relative;
       width: 5px;
-      height: 116px;
+      height: 108px;
       background: #090b0e;
       border: 1px solid #232a35;
       border-radius: 2px;
@@ -361,7 +390,7 @@
     .livia-track {
       position: relative;
       width: 26px;
-      height: 116px;
+      height: 108px;
       background: #0b0d11;
       border: 1px solid #2b3340;
       border-radius: 5px;
@@ -517,7 +546,7 @@
     function setVal(v, fire = true) {
       currentVal = snap(Math.max(min, Math.min(max, v)));
       const ratio = (currentVal - min) / (max - min);
-      const usable = Math.max(1, (track.clientHeight || 116) - capH);
+      const usable = Math.max(1, (track.clientHeight || 108) - capH);
       cap.style.top = `${(1 - ratio) * usable}px`;
 
       valEl.textContent =
@@ -538,7 +567,7 @@
       startY = e.clientY;
       startV = currentVal;
       track.setPointerCapture(e.pointerId);
-      if (ctx.state === 'suspended') ctx.resume();
+      resumeCtx();
 
       const capRect = cap.getBoundingClientRect();
       if (e.clientY < capRect.top || e.clientY > capRect.bottom) {
@@ -631,6 +660,7 @@
   bypassBtn.className = 'livia-btn';
   bypassBtn.textContent = 'BYPASS';
   bypassBtn.addEventListener('click', () => {
+    resumeCtx();
     isBypass = !isBypass;
     bypassBtn.classList.toggle('active', isBypass);
     led.classList.toggle('bypassed', isBypass);
@@ -661,33 +691,35 @@
   geqView.className = 'livia-scroll-row';
   const geqVuList = [];
 
-  geqFilters.forEach((item) => {
+  geqFreqs.forEach((freq, idx) => {
     const f = createVerticalFader({
-      label: formatFreq(item.freq),
+      label: formatFreq(freq),
       min: -12,
       max: 12,
       initial: 0,
       unit: 'dB',
       snapZero: true,
       onChange: (v) => {
-        item.filter.gain.setTargetAtTime(v, ctx.currentTime, 0.025);
+        if (audioReady && geqFilters[idx] && ctx) {
+          geqFilters[idx].filter.gain.setTargetAtTime(v, ctx.currentTime, 0.025);
+        }
       },
     });
     geqView.appendChild(f.strip);
-    geqVuList.push({ freq: item.freq, vuFill: f.vuFill, setVal: f.setVal, refreshCap: f.refreshCap });
+    geqVuList.push({ freq, vuFill: f.vuFill, setVal: f.setVal, refreshCap: f.refreshCap });
   });
 
   const peqView = document.createElement('div');
   peqView.className = 'livia-scroll-row';
 
-  peqBands.forEach((b) => {
+  peqConfigs.forEach((cfg, idx) => {
     const card = document.createElement('div');
     card.className = 'livia-peq-card';
 
-    const initGainTxt = `${b.gain > 0 ? '+' : ''}${b.gain.toFixed(1)}dB`;
+    const initGainTxt = `${cfg.gain > 0 ? '+' : ''}${cfg.gain.toFixed(1)}dB`;
     const head = document.createElement('div');
     head.className = 'livia-peq-title';
-    head.innerHTML = `<span>${b.name} (${b.type.toUpperCase()})</span><span style="color:#4cd964;">${initGainTxt}</span>`;
+    head.innerHTML = `<span>${cfg.name} (${cfg.type.toUpperCase()})</span><span style="color:#4cd964;">${initGainTxt}</span>`;
     const gainReadout = head.children[1];
 
     const gRow = document.createElement('div');
@@ -700,10 +732,12 @@
     gInput.min = '-12';
     gInput.max = '12';
     gInput.step = '0.5';
-    gInput.value = String(b.gain);
+    gInput.value = String(cfg.gain);
     gInput.addEventListener('input', () => {
       const val = parseFloat(gInput.value);
-      b.node.gain.setTargetAtTime(val, ctx.currentTime, 0.025);
+      if (audioReady && peqBands[idx] && ctx) {
+        peqBands[idx].node.gain.setTargetAtTime(val, ctx.currentTime, 0.025);
+      }
       const txt = `${val > 0 ? '+' : ''}${val.toFixed(1)}dB`;
       gLbl.textContent = `GAIN: ${txt}`;
       gainReadout.textContent = txt;
@@ -714,17 +748,19 @@
     const fRow = document.createElement('div');
     fRow.className = 'livia-mini-row';
     const fLbl = document.createElement('span');
-    fLbl.textContent = `FREQ: ${b.freq}Hz`;
+    fLbl.textContent = `FREQ: ${cfg.freq}Hz`;
     const fInput = document.createElement('input');
     fInput.type = 'range';
     fInput.className = 'livia-range';
     fInput.min = '30';
     fInput.max = '16000';
     fInput.step = '10';
-    fInput.value = String(b.freq);
+    fInput.value = String(cfg.freq);
     fInput.addEventListener('input', () => {
       const val = parseFloat(fInput.value);
-      b.node.frequency.setTargetAtTime(val, ctx.currentTime, 0.025);
+      if (audioReady && peqBands[idx] && ctx) {
+        peqBands[idx].node.frequency.setTargetAtTime(val, ctx.currentTime, 0.025);
+      }
       fLbl.textContent = `FREQ: ${Math.round(val)}Hz`;
     });
     fRow.appendChild(fLbl);
@@ -733,17 +769,19 @@
     const qRow = document.createElement('div');
     qRow.className = 'livia-mini-row';
     const qLbl = document.createElement('span');
-    qLbl.textContent = `Q: ${b.q.toFixed(1)}`;
+    qLbl.textContent = `Q: ${cfg.q.toFixed(1)}`;
     const qInput = document.createElement('input');
     qInput.type = 'range';
     qInput.className = 'livia-range';
     qInput.min = '0.4';
     qInput.max = '8.0';
     qInput.step = '0.1';
-    qInput.value = String(b.q);
+    qInput.value = String(cfg.q);
     qInput.addEventListener('input', () => {
       const val = parseFloat(qInput.value);
-      b.node.Q.setTargetAtTime(val, ctx.currentTime, 0.025);
+      if (audioReady && peqBands[idx] && ctx) {
+        peqBands[idx].node.Q.setTargetAtTime(val, ctx.currentTime, 0.025);
+      }
       qLbl.textContent = `Q: ${val.toFixed(1)}`;
     });
     qRow.appendChild(qLbl);
@@ -777,6 +815,7 @@
   fxOnBtn.className = 'livia-btn';
   fxOnBtn.textContent = 'FX ON';
   fxOnBtn.addEventListener('click', () => {
+    resumeCtx();
     fxEnabled = !fxEnabled;
     fxOnBtn.textContent = fxEnabled ? 'FX ON' : 'FX OFF';
     fxOnBtn.classList.toggle('active', !fxEnabled);
@@ -811,6 +850,7 @@
   fxCard.appendChild(fxTop);
   fxCard.appendChild(
     makeSlider('FX MIX', 0, 100, 1, 0, (v) => `${Math.round(v)}%`, (v) => {
+      if (!audioReady || !ctx) return;
       const wet = v / 100;
       fxSendGain.gain.setTargetAtTime(wet, ctx.currentTime, 0.025);
       fxReturnGain.gain.setTargetAtTime(wet * 0.85, ctx.currentTime, 0.025);
@@ -818,16 +858,19 @@
   );
   fxCard.appendChild(
     makeSlider('DELAY', 50, 900, 10, 280, (v) => `${Math.round(v)}ms`, (v) => {
+      if (!audioReady || !ctx) return;
       delayNode.delayTime.setTargetAtTime(v / 1000, ctx.currentTime, 0.025);
     })
   );
   fxCard.appendChild(
     makeSlider('FEEDBACK', 0, 80, 1, 35, (v) => `${Math.round(v)}%`, (v) => {
+      if (!audioReady || !ctx) return;
       delayFeedback.gain.setTargetAtTime(v / 100, ctx.currentTime, 0.025);
     })
   );
   fxCard.appendChild(
     makeSlider('REVERB', 0, 100, 1, 25, (v) => `${Math.round(v)}%`, (v) => {
+      if (!audioReady || !ctx) return;
       reverbGain.gain.setTargetAtTime(v / 100, ctx.currentTime, 0.025);
     })
   );
@@ -842,7 +885,9 @@
     max: 250,
     initial: 32,
     unit: 'Hz',
-    onChange: (v) => hpf.frequency.setTargetAtTime(v, ctx.currentTime, 0.025),
+    onChange: (v) => {
+      if (audioReady && hpf && ctx) hpf.frequency.setTargetAtTime(v, ctx.currentTime, 0.025);
+    },
   });
   const subFader = createVerticalFader({
     label: 'SUB',
@@ -851,7 +896,9 @@
     initial: 1.5,
     unit: 'dB',
     snapZero: true,
-    onChange: (v) => subShelf.gain.setTargetAtTime(v, ctx.currentTime, 0.025),
+    onChange: (v) => {
+      if (audioReady && subShelf && ctx) subShelf.gain.setTargetAtTime(v, ctx.currentTime, 0.025);
+    },
   });
   const limFader = createVerticalFader({
     label: 'LIM',
@@ -859,7 +906,9 @@
     max: 0,
     initial: -1,
     unit: 'dB',
-    onChange: (v) => limiter.threshold.setTargetAtTime(v, ctx.currentTime, 0.025),
+    onChange: (v) => {
+      if (audioReady && limiter && ctx) limiter.threshold.setTargetAtTime(v, ctx.currentTime, 0.025);
+    },
   });
 
   dlmsView.appendChild(hpfFader.strip);
@@ -889,7 +938,7 @@
   };
 
   warmVocalBtn.addEventListener('click', () => {
-    if (ctx.state === 'suspended') ctx.resume();
+    resumeCtx();
     geqVuList.forEach((item) => {
       const target = warmVocalCurve[item.freq] || 0;
       item.setVal(target, true);
@@ -900,7 +949,7 @@
   });
 
   flatBtn.addEventListener('click', () => {
-    if (ctx.state === 'suspended') ctx.resume();
+    resumeCtx();
     geqVuList.forEach((item) => item.setVal(0, true));
     hpfFader.setVal(30, true);
     subFader.setVal(0, true);
@@ -940,8 +989,10 @@
     snapZero: true,
     isMaster: true,
     onChange: (v) => {
-      const linear = Math.pow(10, v / 20);
-      masterGain.gain.setTargetAtTime(linear, ctx.currentTime, 0.025);
+      if (audioReady && masterGain && ctx) {
+        const linear = Math.pow(10, v / 20);
+        masterGain.gain.setTargetAtTime(linear, ctx.currentTime, 0.025);
+      }
     },
   });
 
@@ -959,34 +1010,38 @@
   panel.appendChild(mainGrid);
 
   function ensureRackMounted() {
-    if (!document.getElementById('livia-rak-dlms-style') && document.head) {
-      document.head.appendChild(style);
-    }
-    if (!document.getElementById('livia-rak-dlms') && document.body) {
-      document.body.appendChild(panel);
-      geqVuList.forEach((f) => f.refreshCap());
-      hpfFader.refreshCap();
-      subFader.refreshCap();
-      limFader.refreshCap();
-      masterFader.refreshCap();
-    }
+    try {
+      if (!document.getElementById('livia-rak-dlms-style') && document.head) {
+        document.head.appendChild(style);
+      }
+      if (!document.getElementById('livia-rak-dlms') && document.body) {
+        document.body.appendChild(panel);
+        geqVuList.forEach((f) => f.refreshCap());
+        hpfFader.refreshCap();
+        subFader.refreshCap();
+        limFader.refreshCap();
+        masterFader.refreshCap();
+      }
+    } catch (_) {}
   }
 
+  window.__LIVIA_ENSURE_MOUNT__ = ensureRackMounted;
   ensureRackMounted();
 
-  const observer = new MutationObserver(() => {
-    ensureRackMounted();
-    const vid = document.querySelector('video');
-    if (vid) hookYouTubeVideo(vid);
-  });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-
-  const bins = new Uint8Array(masterAnalyser.frequencyBinCount);
+  try {
+    const observer = new MutationObserver(() => {
+      ensureRackMounted();
+      const vid = document.querySelector('video');
+      if (vid) hookYouTubeVideo(vid);
+    });
+    observer.observe(document.documentElement || document.body, { childList: true, subtree: true });
+  } catch (_) {}
 
   function updateMeters() {
     ensureRackMounted();
 
-    if (!hidden && audioSource && ctx.state === 'running') {
+    if (!hidden && audioReady && audioSource && ctx && ctx.state === 'running' && masterAnalyser) {
+      const bins = new Uint8Array(masterAnalyser.frequencyBinCount);
       masterAnalyser.getByteFrequencyData(bins);
       const nyquist = ctx.sampleRate / 2;
       const binWidth = nyquist / bins.length;
@@ -1003,17 +1058,18 @@
           cnt++;
         }
         const avg = cnt > 0 ? (sum / cnt) / 255 : 0;
-        const gainFactor = Math.pow(10, geqFilters[i].filter.gain.value / 20);
+        const gainVal = geqFilters[i] ? geqFilters[i].filter.gain.value : 0;
+        const gainFactor = Math.pow(10, gainVal / 20);
         const pct = Math.min(100, avg * gainFactor * 145);
         item.vuFill.style.height = `${pct.toFixed(1)}%`;
         totalEnergy += avg;
       }
 
-      const masterAvg = (totalEnergy / geqVuList.length) * Math.max(0, masterGain.gain.value);
+      const masterAvg = (totalEnergy / geqVuList.length) * Math.max(0, masterGain ? masterGain.gain.value : 1);
       const masterPct = Math.min(100, masterAvg * 175);
       masterFader.vuFill.style.height = `${masterPct.toFixed(1)}%`;
 
-      const gr = typeof limiter.reduction === 'number' ? Math.min(0, limiter.reduction) : 0;
+      const gr = limiter && typeof limiter.reduction === 'number' ? Math.min(0, limiter.reduction) : 0;
       const grAbs = Math.abs(gr);
       grFill.style.width = `${Math.min(100, (grAbs / 18) * 100).toFixed(1)}%`;
       grTxt.textContent = `${gr.toFixed(1)}dB`;
