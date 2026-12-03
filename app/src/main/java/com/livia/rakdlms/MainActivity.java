@@ -10,7 +10,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.appcompat.app.AppCompatActivity;
-import org.json.JSONArray;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,7 +21,6 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private String dspScriptCache = null;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private long lastInjectTime = 0L;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -49,7 +47,9 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                scheduleInjectDsp(view, 400L);
+                mainHandler.removeCallbacksAndMessages(null);
+                mainHandler.postDelayed(() -> injectDspScript(view), 500L);
+                mainHandler.postDelayed(() -> injectDspScript(view), 2000L);
             }
 
             @Override
@@ -61,29 +61,31 @@ public class MainActivity extends AppCompatActivity {
         webView.loadUrl("https://m.youtube.com");
     }
 
-    private void scheduleInjectDsp(WebView view, long delayMs) {
-        if (view == null) return;
-        mainHandler.removeCallbacksAndMessages(null);
-        mainHandler.postDelayed(() -> injectDspScript(view), delayMs);
-    }
-
     private void injectDspScript(WebView view) {
         if (view == null) return;
-        long now = System.currentTimeMillis();
-        if (now - lastInjectTime < 1200L) return;
-        lastInjectTime = now;
+        String script = getDspScript();
+        if (script == null || script.isEmpty()) return;
 
-        try {
-            String script = getDspScript();
-            if (script == null || script.isEmpty()) return;
+        String escaped = script
+            .replace("\\", "\\\\")
+            .replace("'", "\\'")
+            .replace("\r", "")
+            .replace("\n", "\\n")
+            .replace("</script>", "<\\/script>");
 
-            String encoded = new JSONArray().put(script).toString();
-            String literal = encoded.substring(1, encoded.length() - 1);
-            String jsCall = "(function(){ try { (0, eval)(" + literal + "); } catch(e) { console.error(e); } })();";
+        String js = "(function(){" +
+            "if(document.getElementById('livia-rak-dlms')){" +
+            "  if(typeof window.__LIVIA_ENSURE_MOUNT__==='function') window.__LIVIA_ENSURE_MOUNT__();" +
+            "  return;" +
+            "}" +
+            "if(document.getElementById('livia-dsp-script')) return;" +
+            "var s=document.createElement('script');" +
+            "s.id='livia-dsp-script';" +
+            "s.textContent='" + escaped + "';" +
+            "(document.head||document.documentElement).appendChild(s);" +
+            "})();";
 
-            view.evaluateJavascript(jsCall, null);
-        } catch (Exception ignored) {
-        }
+        view.evaluateJavascript(js, null);
     }
 
     private String getDspScript() {
