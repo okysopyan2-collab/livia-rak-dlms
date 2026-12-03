@@ -72,7 +72,20 @@ public class MainActivity extends AppCompatActivity {
                 "(function(){" +
                 "  try{" +
                 "    var code = " + jsonStr + "[0];" +
-                "    if(!document.getElementById('livia-dsp-script')){" +
+                "    if(!document.String jsCode =
+    "(function(){" +
+    "  try{" +
+    "    var code = " + jsonStr + "[0];" +
+    "    (0, eval)(code);" +
+    "  }catch(e){}" +
+    "  if(!document.getElementById('livia-rak-dlms') && !document.getElementById('livia-test-badge') && document.body){" +
+    "    var b = document.createElement('div');" +
+    "    b.id = 'livia-test-badge';" +
+    "    b.textContent = 'LIVIA JS ACTIVE (NO RACK)';" +
+    "    b.style.cssText = 'position:fixed;left:8px;bottom:64px;z-index:2147483647;background:#d35400;color:#fff;padding:4px 8px;font-size:11px;font-weight:bold;border-radius:4px;';" +
+    "    document.body.appendChild(b);" +
+    "  }" +
+    "})();";('livia-dsp-script')){" +
                 "      var s = document.createElement('script');" +
                 "      s.id = 'livia-dsp-script';" +
                 "      s.textContent = code;" +
