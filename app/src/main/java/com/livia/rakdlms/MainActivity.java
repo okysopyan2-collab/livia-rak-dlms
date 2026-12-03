@@ -1,13 +1,16 @@
-package com.livia.dlms;
+package com.livia.rakdlms;
 
 import android.annotation.SuppressLint;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.appcompat.app.AppCompatActivity;
+import org.json.JSONArray;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,6 +21,8 @@ public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
     private String dspScriptCache = null;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private long lastInjectTime = 0L;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -44,15 +49,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                injectDspScript(view);
-            }
-
-            @Override
-            public void onLoadResource(WebView view, String url) {
-                super.onLoadResource(view, url);
-                if (url != null && url.contains("youtube.com")) {
-                    injectDspScript(view);
-                }
+                scheduleInjectDsp(view, 400L);
             }
 
             @Override
@@ -64,12 +61,29 @@ public class MainActivity extends AppCompatActivity {
         webView.loadUrl("https://m.youtube.com");
     }
 
+    private void scheduleInjectDsp(WebView view, long delayMs) {
+        if (view == null) return;
+        mainHandler.removeCallbacksAndMessages(null);
+        mainHandler.postDelayed(() -> injectDspScript(view), delayMs);
+    }
+
     private void injectDspScript(WebView view) {
         if (view == null) return;
-        String script = getDspScript();
-        if (script == null || script.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        if (now - lastInjectTime < 1200L) return;
+        lastInjectTime = now;
 
-        view.evaluateJavascript(script, null);
+        try {
+            String script = getDspScript();
+            if (script == null || script.isEmpty()) return;
+
+            String encoded = new JSONArray().put(script).toString();
+            String literal = encoded.substring(1, encoded.length() - 1);
+            String jsCall = "(function(){ try { (0, eval)(" + literal + "); } catch(e) { console.error(e); } })();";
+
+            view.evaluateJavascript(jsCall, null);
+        } catch (Exception ignored) {
+        }
     }
 
     private String getDspScript() {
@@ -83,7 +97,7 @@ public class MainActivity extends AppCompatActivity {
             }
             dspScriptCache = sb.toString();
         } catch (IOException e) {
-            e.printStackTrace();
+            return null;
         }
         return dspScriptCache;
     }
