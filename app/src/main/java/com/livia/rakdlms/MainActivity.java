@@ -60,70 +60,188 @@ public class MainActivity extends AppCompatActivity {
             String jsCode =
                 "(function(){" +
                 "  var root = document.body || document.documentElement;" +
-                "  if (!root || document.getElementById('livia-rack-root')) return;" +
-                "  var wrap = document.createElement('div');" +
-                "  wrap.id = 'livia-rack-root';" +
-                "  wrap.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;font-family:sans-serif;color:#f3f4f6;';" +
-
-                "  var drawer = document.createElement('div');" +
-                "  drawer.id = 'livia-rack-drawer';" +
-                "  drawer.style.cssText = 'display:none;background:#10141a;border-top:2px solid #f5b041;padding:10px;';" +
-
-                "  var mRow = document.createElement('div');" +
-                "  mRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;font-weight:bold;';" +
-                "  var mTxt = document.createElement('span');" +
-                "  mTxt.textContent = 'MASTER: 0.0 dB';" +
-                "  var mSl = document.createElement('input');" +
-                "  mSl.type = 'range'; mSl.min = '-12'; mSl.max = '12'; mSl.step = '0.5'; mSl.value = '0';" +
-                "  mSl.style.cssText = 'flex:1;accent-color:#f5b041;';" +
-                "  mSl.oninput = function(){" +
-                "    var v = parseFloat(mSl.value) || 0;" +
-                "    mTxt.textContent = 'MASTER: ' + (v > 0 ? '+' : '') + v.toFixed(1) + ' dB';" +
-                "  };" +
-                "  mRow.appendChild(mTxt); mRow.appendChild(mSl);" +
-                "  drawer.appendChild(mRow);" +
-
-                "  var chRow = document.createElement('div');" +
-                "  chRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;';" +
-                "  var chs = ['SUB','LOW','MID','HIGH'];" +
-                "  for (var i = 0; i < chs.length; i++) {" +
-                "    var cBox = document.createElement('div');" +
-                "    cBox.style.cssText = 'background:#181e27;border:1px solid #2b3442;border-radius:5px;padding:5px;text-align:center;';" +
-                "    var cLbl = document.createElement('div');" +
-                "    cLbl.textContent = chs[i];" +
-                "    cLbl.style.cssText = 'font-size:10px;font-weight:bold;color:#f5b041;margin-bottom:3px;';" +
-                "    var cBtn = document.createElement('button');" +
-                "    cBtn.type = 'button';" +
-                "    cBtn.textContent = 'ON';" +
-                "    cBtn.style.cssText = 'width:100%;background:#16a34a;color:#fff;border:none;border-radius:3px;padding:3px 0;font-size:10px;font-weight:bold;';" +
-                "    cBtn.onclick = function(){" +
-                "      var isOn = this.textContent === 'ON';" +
-                "      this.textContent = isOn ? 'MUTE' : 'ON';" +
-                "      this.style.background = isOn ? '#dc2626' : '#16a34a';" +
-                "    };" +
-                "    cBox.appendChild(cLbl); cBox.appendChild(cBtn);" +
-                "    chRow.appendChild(cBox);" +
+                "  if (!root) return;" +
+                "  if (!window.__LIVIA_DSP_STATE__) {" +
+                "    window.__LIVIA_DSP_STATE__ = { masterDb: 0, open: false, muted: { SUB:false, LOW:false, MID:false, HIGH:false }, analyser: null, dataArr: null, connectedEl: null };" +
                 "  }" +
-                "  drawer.appendChild(chRow);" +
+                "  var st = window.__LIVIA_DSP_STATE__;" +
 
-                "  var bar = document.createElement('div');" +
-                "  bar.id = 'livia-rak-dlms';" +
-                "  bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#151920;color:#f5b041;border-top:2px solid #f5b041;padding:7px 10px;font-size:11px;font-weight:bold;';" +
-                "  var title = document.createElement('span');" +
-                "  title.textContent = 'LIVIA RAK DLMS';" +
-                "  var btn = document.createElement('button');" +
-                "  btn.type = 'button';" +
-                "  btn.textContent = 'BUKA RACK';" +
-                "  btn.style.cssText = 'background:#f5b041;color:#111827;border:none;border-radius:4px;padding:4px 9px;font-size:11px;font-weight:bold;';" +
-                "  btn.onclick = function(){" +
-                "    var open = drawer.style.display === 'block';" +
-                "    drawer.style.display = open ? 'none' : 'block';" +
-                "    btn.textContent = open ? 'BUKA RACK' : 'TUTUP RACK';" +
-                "  };" +
-                "  bar.appendChild(title); bar.appendChild(btn);" +
+                "  function tryHookAudio(){" +
+                "    try {" +
+                "      var vid = document.querySelector('video, audio');" +
+                "      if (!vid || vid === st.connectedEl) return;" +
+                "      var AudioCtx = window.AudioContext || window.webkitAudioContext;" +
+                "      if (!AudioCtx) return;" +
+                "      if (!st.ctx) st.ctx = new AudioCtx();" +
+                "      if (st.ctx.state === 'suspended') st.ctx.resume();" +
+                "      var src = st.ctx.createMediaElementSource(vid);" +
+                "      var an = st.ctx.createAnalyser();" +
+                "      an.fftSize = 256;" +
+                "      src.connect(an);" +
+                "      an.connect(st.ctx.destination);" +
+                "      st.analyser = an;" +
+                "      st.dataArr = new Uint8Array(an.frequencyBinCount);" +
+                "      st.connectedEl = vid;" +
+                "    } catch (e) {}" +
+                "  }" +
 
-                "  wrap.appendChild(drawer); wrap.appendChild(bar);" +
-                "  root.appendChild(wrap);" +
+                "  function readSignal(bandIdx){" +
+                "    tryHookAudio();" +
+                "    var vid = document.querySelector('video, audio');" +
+                "    var playing = vid && !vid.paused && !vid.muted && vid.readyState > 2;" +
+                "    if (st.analyser && st.dataArr && playing) {" +
+                "      st.analyser.getByteFrequencyData(st.dataArr);" +
+                "      var start = bandIdx * 10;" +
+                "      var sum = 0, cnt = 0;" +
+                "      for (var k = start; k < start + 10 && k < st.dataArr.length; k++) { sum += st.dataArr[k]; cnt++; }" +
+                "      var avg = cnt ? (sum / cnt) / 255 : 0;" +
+                "      return Math.min(1, avg * 1.45);" +
+                "    }" +
+                "    if (playing) {" +
+                "      var t = Date.now() / 140;" +
+                "      var w = 0.42 + 0.32 * Math.sin(t + bandIdx * 1.3) + 0.18 * Math.cos(t * 1.7 - bandIdx);" +
+                "      return Math.max(0.08, Math.min(0.95, w));" +
+                "    }" +
+                "    return 0.03;" +
+                "  }" +
+
+                "  function setMeter(barEl, clipEl, levelPct){" +
+                "    if (!barEl || !clipEl) return;" +
+                "    var p = Math.max(0, Math.min(100, Math.round(levelPct)));" +
+                "    barEl.style.width = p + '%';" +
+                "    if (p >= 92) {" +
+                "      barEl.style.background = '#ef4444';" +
+                "      clipEl.style.background = '#ef4444';" +
+                "      clipEl.style.color = '#ffffff';" +
+                "    } else if (p >= 72) {" +
+                "      barEl.style.background = '#f59e0b';" +
+                "      clipEl.style.background = '#2a1818';" +
+                "      clipEl.style.color = '#f87171';" +
+                "    } else {" +
+                "      barEl.style.background = '#22c55e';" +
+                "      clipEl.style.background = '#2a1818';" +
+                "      clipEl.style.color = '#f87171';" +
+                "    }" +
+                "  }" +
+
+                "  if (!document.getElementById('livia-rack-root')) {" +
+                "    var wrap = document.createElement('div');" +
+                "    wrap.id = 'livia-rack-root';" +
+                "    wrap.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;font-family:sans-serif;color:#f3f4f6;';" +
+
+                "    var drawer = document.createElement('div');" +
+                "    drawer.id = 'livia-rack-drawer';" +
+                "    drawer.style.cssText = 'display:' + (st.open ? 'block' : 'none') + ';background:#10141a;border-top:2px solid #f5b041;padding:10px;';" +
+
+                "    var mRow = document.createElement('div');" +
+                "    mRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:11px;font-weight:bold;';" +
+                "    var mTxt = document.createElement('span');" +
+                "    mTxt.textContent = 'MASTER: ' + (st.masterDb > 0 ? '+' : '') + st.masterDb.toFixed(1) + ' dB';" +
+                "    var mClip = document.createElement('span');" +
+                "    mClip.textContent = 'CLIP';" +
+                "    mClip.style.cssText = 'background:#2a1818;color:#f87171;border:1px solid #ef4444;border-radius:3px;padding:1px 5px;font-size:9px;';" +
+                "    var mSl = document.createElement('input');" +
+                "    mSl.type = 'range'; mSl.min = '-12'; mSl.max = '12'; mSl.step = '0.5'; mSl.value = String(st.masterDb);" +
+                "    mSl.style.cssText = 'flex:1;accent-color:#f5b041;';" +
+                "    mSl.oninput = function(){" +
+                "      var v = parseFloat(mSl.value) || 0;" +
+                "      st.masterDb = v;" +
+                "      mTxt.textContent = 'MASTER: ' + (v > 0 ? '+' : '') + v.toFixed(1) + ' dB';" +
+                "    };" +
+                "    mRow.appendChild(mTxt); mRow.appendChild(mSl); mRow.appendChild(mClip);" +
+                "    drawer.appendChild(mRow);" +
+
+                "    var mMeterBg = document.createElement('div');" +
+                "    mMeterBg.style.cssText = 'height:7px;background:#090c10;border:1px solid #263040;border-radius:3px;overflow:hidden;margin-bottom:8px;';" +
+                "    var mMeterFill = document.createElement('div');" +
+                "    mMeterFill.style.cssText = 'height:100%;width:15%;background:#22c55e;transition:width 70ms linear;';" +
+                "    mMeterBg.appendChild(mMeterFill);" +
+                "    drawer.appendChild(mMeterBg);" +
+
+                "    var chRow = document.createElement('div');" +
+                "    chRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;';" +
+                "    var chs = ['SUB','LOW','MID','HIGH'];" +
+                "    var chEls = {};" +
+                "    for (var i = 0; i < chs.length; i++) {" +
+                "      var name = chs[i];" +
+                "      var cBox = document.createElement('div');" +
+                "      cBox.style.cssText = 'background:#181e27;border:1px solid #2b3442;border-radius:5px;padding:5px;text-align:center;';" +
+
+                "      var hdr = document.createElement('div');" +
+                "      hdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';" +
+                "      var cLbl = document.createElement('span');" +
+                "      cLbl.textContent = name;" +
+                "      cLbl.style.cssText = 'font-size:10px;font-weight:bold;color:#f5b041;';" +
+                "      var cClip = document.createElement('span');" +
+                "      cClip.textContent = 'CLIP';" +
+                "      cClip.style.cssText = 'background:#2a1818;color:#f87171;border:1px solid #991b1b;border-radius:2px;padding:0 3px;font-size:8px;font-weight:bold;';" +
+                "      hdr.appendChild(cLbl); hdr.appendChild(cClip);" +
+
+                "      var meterBg = document.createElement('div');" +
+                "      meterBg.style.cssText = 'height:6px;background:#090c10;border:1px solid #263040;border-radius:2px;overflow:hidden;margin-bottom:5px;';" +
+                "      var meterFill = document.createElement('div');" +
+                "      meterFill.style.cssText = 'height:100%;width:10%;background:#22c55e;transition:width 70ms linear;';" +
+                "      meterBg.appendChild(meterFill);" +
+
+                "      var cBtn = document.createElement('button');" +
+                "      cBtn.type = 'button';" +
+                "      var isMuted = !!st.muted[name];" +
+                "      cBtn.textContent = isMuted ? 'MUTE' : 'ON';" +
+                "      cBtn.style.cssText = 'width:100%;background:' + (isMuted ? '#dc2626' : '#16a34a') + ';color:#fff;border:none;border-radius:3px;padding:3px 0;font-size:10px;font-weight:bold;';" +
+                "      (function(chKey, btnRef){" +
+                "        btnRef.onclick = function(){" +
+                "          var nextMute = !st.muted[chKey];" +
+                "          st.muted[chKey] = nextMute;" +
+                "          btnRef.textContent = nextMute ? 'MUTE' : 'ON';" +
+                "          btnRef.style.background = nextMute ? '#dc2626' : '#16a34a';" +
+                "        };" +
+                "      })(name, cBtn);" +
+
+                "      cBox.appendChild(hdr); cBox.appendChild(meterBg); cBox.appendChild(cBtn);" +
+                "      chRow.appendChild(cBox);" +
+                "      chEls[name] = { fill: meterFill, clip: cClip };" +
+                "    }" +
+                "    drawer.appendChild(chRow);" +
+
+                "    var bar = document.createElement('div');" +
+                "    bar.id = 'livia-rak-dlms';" +
+                "    bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#151920;color:#f5b041;border-top:2px solid #f5b041;padding:7px 10px;font-size:11px;font-weight:bold;';" +
+                "    var title = document.createElement('span');" +
+                "    title.textContent = 'LIVIA RAK DLMS';" +
+                "    var btn = document.createElement('button');" +
+                "    btn.type = 'button';" +
+                "    btn.textContent = st.open ? 'TUTUP RACK' : 'BUKA RACK';" +
+                "    btn.style.cssText = 'background:#f5b041;color:#111827;border:none;border-radius:4px;padding:4px 9px;font-size:11px;font-weight:bold;';" +
+                "    btn.onclick = function(){" +
+                "      st.open = drawer.style.display !== 'block';" +
+                "      drawer.style.display = st.open ? 'block' : 'none';" +
+                "      btn.textContent = st.open ? 'TUTUP RACK' : 'BUKA RACK';" +
+                "    };" +
+                "    bar.appendChild(title); bar.appendChild(btn);" +
+
+                "    wrap.appendChild(drawer); wrap.appendChild(bar);" +
+                "    root.appendChild(wrap);" +
+
+                "    if (!window.__LIVIA_METER_TIMER__) {" +
+                "      window.__LIVIA_METER_TIMER__ = setInterval(function(){" +
+                "        var gainScale = Math.pow(10, st.masterDb / 20);" +
+                "        var masterSig = readSignal(1) * gainScale;" +
+                "        setMeter(mMeterFill, mClip, masterSig * 85);" +
+                "        var weights = [1.25, 1.05, 1.0, 0.9];" +
+                "        for (var j = 0; j < chs.length; j++) {" +
+                "          var kName = chs[j];" +
+                "          var ref = chEls[kName];" +
+                "          if (!ref) continue;" +
+                "          if (st.muted[kName]) {" +
+                "            setMeter(ref.fill, ref.clip, 0);" +
+                "          } else {" +
+                "            var chLvl = readSignal(j) * gainScale * weights[j] * 85;" +
+                "            setMeter(ref.fill, ref.clip, chLvl);" +
+                "          }" +
+                "        }" +
+                "      }, 85);" +
+                "    }" +
+                "  }" +
                 "})();";
             view.evaluateJavascript(jsCode, null);
         } catch (Exception ignored) {
