@@ -10,12 +10,12 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.appcompat.app.AppCompatActivity;
-import org.json.JSONArray;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import org.json.JSONArray;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -72,28 +72,7 @@ public class MainActivity extends AppCompatActivity {
                 "(function(){" +
                 "  try{" +
                 "    var code = " + jsonStr + "[0];" +
-                "    if(!document.String jsCode =
-    "(function(){" +
-    "  try{" +
-    "    var code = " + jsonStr + "[0];" +
-    "    (0, eval)(code);" +
-    "  }catch(e){}" +
-    "  if(!document.getElementById('livia-rak-dlms') && !document.getElementById('livia-test-badge') && document.body){" +
-    "    var b = document.createElement('div');" +
-    "    b.id = 'livia-test-badge';" +
-    "    b.textContent = 'LIVIA JS ACTIVE (NO RACK)';" +
-    "    b.style.cssText = 'position:fixed;left:8px;bottom:64px;z-index:2147483647;background:#d35400;color:#fff;padding:4px 8px;font-size:11px;font-weight:bold;border-radius:4px;';" +
-    "    document.body.appendChild(b);" +
-    "  }" +
-    "})();";('livia-dsp-script')){" +
-                "      var s = document.createElement('script');" +
-                "      s.id = 'livia-dsp-script';" +
-                "      s.textContent = code;" +
-                "      (document.head || document.documentElement).appendChild(s);" +
-                "    }" +
-                "    if(typeof window.__LIVIA_ENSURE_MOUNT__ === 'function'){" +
-                "      window.__LIVIA_ENSURE_MOUNT__();" +
-                "    }" +
+                "    (0, eval)(code);" +
                 "  }catch(e){}" +
                 "  if(!document.getElementById('livia-rak-dlms') && !document.getElementById('livia-test-badge') && document.body){" +
                 "    var b = document.createElement('div');" +
@@ -119,18 +98,19 @@ public class MainActivity extends AppCompatActivity {
                 sb.append(line).append('\n');
             }
             dspScriptCache = sb.toString();
-        } catch (IOException e) {
+        } catch (IOException ignored) {
             return null;
         }
         return dspScriptCache;
     }
 
     @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
+    protected void onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null);
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
         }
+        super.onDestroy();
     }
 }
