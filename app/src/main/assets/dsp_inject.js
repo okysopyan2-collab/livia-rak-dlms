@@ -1,29 +1,27 @@
-private void injectDspScript(WebView view) {
-    if (view == null) return;
-    try {
-        String script = getDspScript();
-        String debugTag = (script == null) ? "ASSET_NULL" : (script.trim().isEmpty() ? "ASSET_EMPTY" : "ASSET_OK_" + script.length());
-        String tagJson = new org.json.JSONArray().put(debugTag).toString();
-        String scriptJson = new org.json.JSONArray().put(script == null ? "" : script).toString();
+(function () {
+  function mountTestRack() {
+    var root = document.body || document.documentElement;
+    if (!root) return;
 
-        String js =
-            "(function(){" +
-            "  var tag = " + tagJson + "[0];" +
-            "  var raw = " + scriptJson + "[0];" +
-            "  var info = document.getElementById('livia-dbg');" +
-            "  if(!info && document.body){" +
-            "    info = document.createElement('div');" +
-            "    info.id = 'livia-dbg';" +
-            "    info.style.cssText = 'position:fixed;right:8px;bottom:64px;z-index:2147483647;background:#111;color:#0f0;border:1px solid #0f0;padding:3px 6px;font-size:10px;font-weight:bold;';" +
-            "    document.body.appendChild(info);" +
-            "  }" +
-            "  if(info){ info.textContent = tag; }" +
-            "  if(raw){" +
-            "    try { (0, eval)(raw); } catch(e) { if(info) info.textContent = tag + '_ERR'; }" +
-            "  }" +
-            "})();";
-
-        view.evaluateJavascript(js, null);
-    } catch (Exception ignored) {
+    var oldBadge = document.getElementById('livia-test-badge');
+    if (oldBadge && oldBadge.parentNode) {
+      oldBadge.parentNode.removeChild(oldBadge);
     }
-}
+
+    if (document.getElementById('livia-rak-dlms')) return;
+
+    var bar = document.createElement('div');
+    bar.id = 'livia-rak-dlms';
+    bar.textContent = 'LIVIA RAK DLMS - TEST PANEL OK';
+    bar.style.cssText =
+      'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;' +
+      'background:#151920;color:#f5b041;border-top:2px solid #f5b041;' +
+      'padding:10px;font-size:12px;font-weight:bold;text-align:center;';
+
+    root.appendChild(bar);
+  }
+
+  window.__LIVIA_ENSURE_MOUNT__ = mountTestRack;
+  mountTestRack();
+  setInterval(mountTestRack, 1000);
+})();
