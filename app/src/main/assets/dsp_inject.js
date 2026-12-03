@@ -18,10 +18,10 @@
 
   // 2. Parametric EQ (4-Band PEQ): Warm Low, De-Mud, Vocal Presence, Wide Air
   const peqBands = [
-    { name: 'P1', type: 'lowshelf',  freq: 120,  gain: 1.5,  q: 0.75 },
-    { name: 'P2', type: 'peaking',   freq: 320,  gain: -1.5, q: 1.35 },
-    { name: 'P3', type: 'peaking',   freq: 1800, gain: 1.5,  q: 1.25 },
-    { name: 'P4', type: 'highshelf', freq: 10000, gain: 2.0, q: 0.7 },
+    { name: 'P1', type: 'lowshelf',  freq: 120,   gain: 1.5,  q: 0.75 },
+    { name: 'P2', type: 'peaking',   freq: 320,   gain: -1.5, q: 1.35 },
+    { name: 'P3', type: 'peaking',   freq: 1800,  gain: 1.5,  q: 1.25 },
+    { name: 'P4', type: 'highshelf', freq: 10000, gain: 2.0,  q: 0.7 },
   ].map((cfg) => {
     const node = ctx.createBiquadFilter();
     node.type = cfg.type;
@@ -180,13 +180,8 @@
     }
   }
 
-  const observer = new MutationObserver(() => {
-    const vid = document.querySelector('video');
-    if (vid) hookYouTubeVideo(vid);
-  });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-
   const style = document.createElement('style');
+  style.id = 'livia-rak-dlms-style';
   style.textContent = `
     #livia-rak-dlms {
       position: fixed;
@@ -461,7 +456,6 @@
       gap: 5px;
     }
   `;
-  document.head.appendChild(style);
 
   function formatFreq(hz) {
     return hz >= 1000 ? `${(hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1)}k` : `${Math.round(hz)}`;
@@ -523,7 +517,7 @@
     function setVal(v, fire = true) {
       currentVal = snap(Math.max(min, Math.min(max, v)));
       const ratio = (currentVal - min) / (max - min);
-      const usable = Math.max(1, track.clientHeight - capH);
+      const usable = Math.max(1, (track.clientHeight || 116) - capH);
       cap.style.top = `${(1 - ratio) * usable}px`;
 
       valEl.textContent =
@@ -577,13 +571,12 @@
 
     requestAnimationFrame(() => setVal(initial, true));
 
-    return { strip, vuFill, setVal };
+    return { strip, vuFill, setVal, refreshCap: () => setVal(currentVal, false) };
   }
 
   const panel = document.createElement('div');
   panel.id = 'livia-rak-dlms';
 
-  // Top Bar
   const topBar = document.createElement('div');
   topBar.className = 'livia-top-bar';
 
@@ -658,14 +651,12 @@
   topBar.appendChild(grMini);
   topBar.appendChild(ctrlGroup);
 
-  // Main Grid: Work Area (kiri) + Master Volume Fader (kanan)
   const mainGrid = document.createElement('div');
   mainGrid.className = 'livia-main-grid';
 
   const workArea = document.createElement('div');
   workArea.className = 'livia-work-area';
 
-  // View 1: 32-Band GEQ dengan LED VU per channel
   const geqView = document.createElement('div');
   geqView.className = 'livia-scroll-row';
   const geqVuList = [];
@@ -683,10 +674,9 @@
       },
     });
     geqView.appendChild(f.strip);
-    geqVuList.push({ freq: item.freq, vuFill: f.vuFill, setVal: f.setVal });
+    geqVuList.push({ freq: item.freq, vuFill: f.vuFill, setVal: f.setVal, refreshCap: f.refreshCap });
   });
 
-  // View 2: Parametric EQ (4-Band PEQ)
   const peqView = document.createElement('div');
   peqView.className = 'livia-scroll-row';
 
@@ -766,7 +756,6 @@
     peqView.appendChild(card);
   });
 
-  // View 3: Effect Rack (Delay + Reverb)
   const fxView = document.createElement('div');
   fxView.className = 'livia-fx-panel';
 
@@ -844,7 +833,6 @@
   );
   fxView.appendChild(fxCard);
 
-  // View 4: HPF, SUB & LIMITER
   const dlmsView = document.createElement('div');
   dlmsView.className = 'livia-scroll-row';
 
@@ -878,7 +866,6 @@
   dlmsView.appendChild(subFader.strip);
   dlmsView.appendChild(limFader.strip);
 
-  // Kurva WARM VOCAL: warm tebal (80-160Hz), de-mud (250-400Hz), vokal jernih (1.25k-2.5k), clarity lebar (8k-20k)
   const warmVocalCurve = {
     80: 1.5,
     100: 2.0,
@@ -944,7 +931,6 @@
   workArea.appendChild(dlmsView);
   switchTab('geq32');
 
-  // Master Volume permanen di sisi kanan
   const masterFader = createVerticalFader({
     label: 'MASTER',
     min: -24,
@@ -971,12 +957,35 @@
 
   panel.appendChild(topBar);
   panel.appendChild(mainGrid);
-  document.body.appendChild(panel);
 
-  // Real-time LED VU per 32 channel + Master VU + Limiter GR
+  function ensureRackMounted() {
+    if (!document.getElementById('livia-rak-dlms-style') && document.head) {
+      document.head.appendChild(style);
+    }
+    if (!document.getElementById('livia-rak-dlms') && document.body) {
+      document.body.appendChild(panel);
+      geqVuList.forEach((f) => f.refreshCap());
+      hpfFader.refreshCap();
+      subFader.refreshCap();
+      limFader.refreshCap();
+      masterFader.refreshCap();
+    }
+  }
+
+  ensureRackMounted();
+
+  const observer = new MutationObserver(() => {
+    ensureRackMounted();
+    const vid = document.querySelector('video');
+    if (vid) hookYouTubeVideo(vid);
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
   const bins = new Uint8Array(masterAnalyser.frequencyBinCount);
 
   function updateMeters() {
+    ensureRackMounted();
+
     if (!hidden && audioSource && ctx.state === 'running') {
       masterAnalyser.getByteFrequencyData(bins);
       const nyquist = ctx.sampleRate / 2;
