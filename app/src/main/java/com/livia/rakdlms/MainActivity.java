@@ -78,16 +78,21 @@ public class MainActivity extends AppCompatActivity {
                 "    if (!window.__LIVIA_DSP_STATE__) {" +
                 "      window.__LIVIA_DSP_STATE__ = {" +
                 "        gainDb: 0, masterDb: 0, masterEqLrDb: 0, limOn: true, limThreshDb: -3.0, open: false," +
+                "        efxOn: true, echoPct: 25, widePct: 30," +
                 "        muted: { SUB1:false, SUB2:false, LOW:false, LMID:false, HMID:false, HIGH:false }," +
                 "        chDb: { SUB1:0, SUB2:0, LOW:0, LMID:0, HMID:0, HIGH:0 }," +
                 "        xoverHz: { SUB1:55, SUB2:95, LOW:180, LMID:650, HMID:2800, HIGH:8000 }," +
                 "        eq32Db: eqInit," +
                 "        analyser: null, dataArr: null, connectedEl: null, ctx: null," +
-                "        inputGain: null, masterGain: null, filters: null, eq32Nodes: null, eqLrL: null, eqLrR: null, limiterNode: null, audioHooked: false" +
+                "        inputGain: null, masterGain: null, filters: null, eq32Nodes: null, eqLrL: null, eqLrR: null, limiterNode: null," +
+                "        echoWet: null, echoFb: null, echoDelay: null, wideWetL: null, wideWetR: null, wideDelayL: null, wideDelayR: null," +
+                "        audioHooked: false" +
                 "      };" +
                 "    }" +
                 "    var st = window.__LIVIA_DSP_STATE__;" +
-                "    if (!st.xoverHz) st.xoverHz = { SUB1:55, SUB2:95, LOW:180, LMID:650, HMID:2800, HIGH:8000 };" +
+                "    if (typeof st.efxOn !== 'boolean') st.efxOn = true;" +
+                "    if (typeof st.echoPct !== 'number') st.echoPct = 25;" +
+                "    if (typeof st.widePct !== 'number') st.widePct = 30;" +
 
                 "    function fmtDb(v){ var n = Number(v || 0); return (n > 0 ? '+' : '') + n.toFixed(1) + ' dB'; }" +
                 "    function fmtHz(f){ return f >= 1000 ? ((f / 1000).toFixed(f % 1000 === 0 ? 0 : 1) + 'k') : String(f); }" +
@@ -195,6 +200,19 @@ public class MainActivity extends AppCompatActivity {
                 "          st.eqLrL.gain.setTargetAtTime(lrVal, now, tc);" +
                 "          st.eqLrR.gain.setTargetAtTime(lrVal, now, tc);" +
                 "        }" +
+                "        var echoAmt = st.efxOn ? (Math.max(0, Math.min(100, Number(st.echoPct || 0))) / 100) : 0;" +
+                "        var wideAmt = st.efxOn ? (Math.max(0, Math.min(100, Number(st.widePct || 0))) / 100) : 0;" +
+                "        if (st.echoWet) st.echoWet.gain.setTargetAtTime(echoAmt * 0.55, now, tc);" +
+                "        if (st.echoFb) st.echoFb.gain.setTargetAtTime(Math.min(0.45, echoAmt * 0.42), now, tc);" +
+                "        if (st.echoDelay) st.echoDelay.delayTime.setTargetAtTime(0.14 + (echoAmt * 0.14), now, tc);" +
+                "        if (st.wideWetL && st.wideWetR) {" +
+                "          st.wideWetL.gain.setTargetAtTime(wideAmt * 0.45, now, tc);" +
+                "          st.wideWetR.gain.setTargetAtTime(wideAmt * 0.45, now, tc);" +
+                "        }" +
+                "        if (st.wideDelayL && st.wideDelayR) {" +
+                "          st.wideDelayL.delayTime.setTargetAtTime(0.007 + (wideAmt * 0.011), now, tc);" +
+                "          st.wideDelayR.delayTime.setTargetAtTime(0.014 + (wideAmt * 0.014), now, tc);" +
+                "        }" +
                 "        if (st.limiterNode) {" +
                 "          st.limiterNode.threshold.setTargetAtTime(st.limOn ? Number(st.limThreshDb) : 0.0, now, tcFast);" +
                 "          st.limiterNode.knee.setTargetAtTime(st.limOn ? 10.0 : 0.0, now, tcFast);" +
@@ -244,14 +262,30 @@ public class MainActivity extends AppCompatActivity {
                 "        var eqR = st.ctx.createBiquadFilter(); eqR.type = 'peaking'; eqR.frequency.value = 1000; eqR.Q.value = 0.65; eqR.gain.value = st.masterEqLrDb || 0;" +
                 "        var merger = st.ctx.createChannelMerger(2);" +
                 "        prev.connect(splitter); splitter.connect(eqL, 0); splitter.connect(eqR, 1); eqL.connect(merger, 0, 0); eqR.connect(merger, 0, 1);" +
+                "        var efxSum = st.ctx.createGain(); efxSum.gain.value = 1.0;" +
+                "        var eDelay = st.ctx.createDelay(0.6); eDelay.delayTime.value = 0.18;" +
+                "        var eLp = st.ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 3400;" +
+                "        var eFb = st.ctx.createGain(); eFb.gain.value = 0.15;" +
+                "        var eWet = st.ctx.createGain(); eWet.gain.value = 0.14;" +
+                "        var wDelL = st.ctx.createDelay(0.08); wDelL.delayTime.value = 0.011;" +
+                "        var wDelR = st.ctx.createDelay(0.08); wDelR.delayTime.value = 0.019;" +
+                "        var wWetL = st.ctx.createGain(); wWetL.gain.value = 0.14;" +
+                "        var wWetR = st.ctx.createGain(); wWetR.gain.value = 0.14;" +
+                "        var wMerge = st.ctx.createChannelMerger(2);" +
+                "        merger.connect(efxSum);" +
+                "        efxSum.connect(eDelay); eDelay.connect(eLp); eLp.connect(eFb); eFb.connect(eDelay); eLp.connect(eWet); eWet.connect(efxSum);" +
+                "        efxSum.connect(wDelL); efxSum.connect(wDelR); wDelL.connect(wWetL); wDelR.connect(wWetR); wWetL.connect(wMerge, 0, 0); wWetR.connect(wMerge, 0, 1); wMerge.connect(efxSum);" +
                 "        var mGain = st.ctx.createGain(); mGain.gain.value = softGainToLin(st.masterDb);" +
                 "        var comp = st.ctx.createDynamicsCompressor();" +
                 "        comp.threshold.value = st.limOn ? st.limThreshDb : 0; comp.knee.value = st.limOn ? 10 : 0; comp.ratio.value = st.limOn ? 16 : 1; comp.attack.value = 0.002; comp.release.value = 0.09;" +
                 "        var an = st.ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.72;" +
-                "        merger.connect(mGain); mGain.connect(comp); comp.connect(an); an.connect(st.ctx.destination);" +
+                "        efxSum.connect(mGain); mGain.connect(comp); comp.connect(an); an.connect(st.ctx.destination);" +
                 "        st.inputGain = inGain;" +
                 "        st.filters = { SUB1: fSub1, SUB2: fSub2, LOW: fLow, LMID: fLmid, HMID: fHmid, HIGH: fHigh };" +
-                "        st.eq32Nodes = eqNodes; st.eqLrL = eqL; st.eqLrR = eqR; st.limiterNode = comp; st.masterGain = mGain;" +
+                "        st.eq32Nodes = eqNodes; st.eqLrL = eqL; st.eqLrR = eqR;" +
+                "        st.echoWet = eWet; st.echoFb = eFb; st.echoDelay = eDelay;" +
+                "        st.wideWetL = wWetL; st.wideWetR = wWetR; st.wideDelayL = wDelL; st.wideDelayR = wDelR;" +
+                "        st.limiterNode = comp; st.masterGain = mGain;" +
                 "        st.analyser = an; st.dataArr = new Uint8Array(an.frequencyBinCount); st.connectedEl = vid; st.audioHooked = true;" +
                 "        applyAudioParams();" +
                 "      } catch (e) {}" +
@@ -381,6 +415,30 @@ public class MainActivity extends AppCompatActivity {
 
                 "    topBusGrid.appendChild(gCard); topBusGrid.appendChild(mCard); topBusGrid.appendChild(limCard); topBusGrid.appendChild(lrCard);" +
                 "    drawer.appendChild(topBusGrid);" +
+
+                "    var efxBox = document.createElement('div'); efxBox.style.cssText = 'background:#161c26;border:1px solid #2b3442;border-radius:5px;padding:6px 8px;margin-bottom:8px;';" +
+                "    var efxHdr = document.createElement('div'); efxHdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';" +
+                "    var efxLbl = document.createElement('span'); efxLbl.textContent = 'EFFECT (ECHO & WIDE)'; efxLbl.style.cssText = 'font-size:10px;font-weight:bold;color:#38bdf8;';" +
+                "    var efxBtn = document.createElement('button'); efxBtn.type = 'button'; efxBtn.style.cssText = 'color:#fff;border:none;border-radius:3px;padding:2px 8px;font-size:9px;font-weight:bold;';" +
+                "    function syncEfxBtn(){ efxBtn.textContent = st.efxOn ? 'EFX ON' : 'EFX OFF'; efxBtn.style.background = st.efxOn ? '#16a34a' : '#4b5563'; }" +
+                "    syncEfxBtn();" +
+                "    efxBtn.onclick = function(){ st.efxOn = !st.efxOn; syncEfxBtn(); applyAudioParams(); };" +
+                "    efxHdr.appendChild(efxLbl); efxHdr.appendChild(efxBtn); efxBox.appendChild(efxHdr);" +
+
+                "    var efxGrid = document.createElement('div'); efxGrid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;';" +
+                "    var echoCard = document.createElement('div'); echoCard.style.cssText = 'background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:5px;display:flex;flex-direction:column;align-items:center;';" +
+                "    var echoTitle = document.createElement('div'); echoTitle.textContent = 'ECHO'; echoTitle.style.cssText = 'font-size:9px;font-weight:bold;color:#f5b041;margin-bottom:2px;';" +
+                "    var echoValTxt = document.createElement('div'); echoValTxt.textContent = Math.round(st.echoPct) + '%'; echoValTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:3px;';" +
+                "    var cfEcho = createVerticalFader({ min:0, max:100, step:5, length:68, knobH:16, knobW:22, value:st.echoPct, onChange:function(v){ st.echoPct = v; echoValTxt.textContent = Math.round(v) + '%'; applyAudioParams(); } });" +
+                "    echoCard.appendChild(echoTitle); echoCard.appendChild(echoValTxt); echoCard.appendChild(cfEcho.el);" +
+
+                "    var wideCard = document.createElement('div'); wideCard.style.cssText = 'background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:5px;display:flex;flex-direction:column;align-items:center;';" +
+                "    var wideTitle = document.createElement('div'); wideTitle.textContent = 'WIDE'; wideTitle.style.cssText = 'font-size:9px;font-weight:bold;color:#38bdf8;margin-bottom:2px;';" +
+                "    var wideValTxt = document.createElement('div'); wideValTxt.textContent = Math.round(st.widePct) + '%'; wideValTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:3px;';" +
+                "    var cfWide = createVerticalFader({ min:0, max:100, step:5, length:68, knobH:16, knobW:22, value:st.widePct, onChange:function(v){ st.widePct = v; wideValTxt.textContent = Math.round(v) + '%'; applyAudioParams(); } });" +
+                "    wideCard.appendChild(wideTitle); wideCard.appendChild(wideValTxt); wideCard.appendChild(cfWide.el);" +
+
+                "    efxGrid.appendChild(echoCard); efxGrid.appendChild(wideCard); efxBox.appendChild(efxGrid); drawer.appendChild(efxBox);" +
 
                 "    var xoTitle = document.createElement('div'); xoTitle.textContent = 'CROSSOVER 6-WAY + LED VU'; xoTitle.style.cssText = 'font-size:10px;font-weight:bold;color:#f5b041;margin-bottom:5px;';" +
                 "    drawer.appendChild(xoTitle);" +
