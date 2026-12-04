@@ -73,12 +73,12 @@ public class MainActivity extends AppCompatActivity {
                 "      HIGH:[6000,8000,11000]" +
                 "    };" +
                 "    var freqs32 = [20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,18000,20000];" +
-                "    var eqInit = [];" +
-                "    for (var z = 0; z < 32; z++) eqInit.push(0);" +
+                "    var smoothEq32 = [0,0,0,0.5,1,1,0.5,0.5,1,1,0,-1,-1.5,-1,0,0.5,1,1,1.5,1.5,1,1.5,2,2,1.5,1.5,2,1.5,1,0.5,0,-0.5];" +
+                "    var eqInit = smoothEq32.slice();" +
                 "    if (!window.__LIVIA_DSP_STATE__) {" +
                 "      window.__LIVIA_DSP_STATE__ = {" +
-                "        gainDb: 0, masterDb: 0, masterEqLrDb: 0, limOn: true, limThreshDb: -3.0, open: false," +
-                "        efxOn: true, echoPct: 25, widePct: 30," +
+                "        gainDb: 0, masterDb: 0, masterEqLrDb: 0, limOn: true, limThreshDb: -3.5, open: false," +
+                "        efxOn: true, echoPct: 12, widePct: 18," +
                 "        muted: { SUB1:false, SUB2:false, LOW:false, LMID:false, HMID:false, HIGH:false }," +
                 "        chDb: { SUB1:0, SUB2:0, LOW:0, LMID:0, HMID:0, HIGH:0 }," +
                 "        xoverHz: { SUB1:55, SUB2:95, LOW:180, LMID:650, HMID:2800, HIGH:8000 }," +
@@ -91,8 +91,8 @@ public class MainActivity extends AppCompatActivity {
                 "    }" +
                 "    var st = window.__LIVIA_DSP_STATE__;" +
                 "    if (typeof st.efxOn !== 'boolean') st.efxOn = true;" +
-                "    if (typeof st.echoPct !== 'number') st.echoPct = 25;" +
-                "    if (typeof st.widePct !== 'number') st.widePct = 30;" +
+                "    if (typeof st.echoPct !== 'number') st.echoPct = 12;" +
+                "    if (typeof st.widePct !== 'number') st.widePct = 18;" +
 
                 "    function fmtDb(v){ var n = Number(v || 0); return (n > 0 ? '+' : '') + n.toFixed(1) + ' dB'; }" +
                 "    function fmtHz(f){ return f >= 1000 ? ((f / 1000).toFixed(f % 1000 === 0 ? 0 : 1) + 'k') : String(f); }" +
@@ -172,7 +172,7 @@ public class MainActivity extends AppCompatActivity {
                 "        if (st.ctx && st.ctx.state === 'suspended') { st.ctx.resume(); }" +
                 "        if (!st.ctx) return;" +
                 "        var now = st.ctx.currentTime;" +
-                "        var tcFast = 0.006, tc = 0.012;" +
+                "        var tcFast = 0.008, tc = 0.016;" +
                 "        if (st.inputGain) st.inputGain.gain.setTargetAtTime(softGainToLin(st.gainDb), now, tcFast);" +
                 "        if (st.masterGain) {" +
                 "          var allMuted = true;" +
@@ -202,21 +202,21 @@ public class MainActivity extends AppCompatActivity {
                 "        }" +
                 "        var echoAmt = st.efxOn ? (Math.max(0, Math.min(100, Number(st.echoPct || 0))) / 100) : 0;" +
                 "        var wideAmt = st.efxOn ? (Math.max(0, Math.min(100, Number(st.widePct || 0))) / 100) : 0;" +
-                "        if (st.echoWet) st.echoWet.gain.setTargetAtTime(echoAmt * 0.55, now, tc);" +
-                "        if (st.echoFb) st.echoFb.gain.setTargetAtTime(Math.min(0.45, echoAmt * 0.42), now, tc);" +
-                "        if (st.echoDelay) st.echoDelay.delayTime.setTargetAtTime(0.14 + (echoAmt * 0.14), now, tc);" +
+                "        if (st.echoWet) st.echoWet.gain.setTargetAtTime(echoAmt * 0.42, now, tc);" +
+                "        if (st.echoFb) st.echoFb.gain.setTargetAtTime(Math.min(0.36, echoAmt * 0.32), now, tc);" +
+                "        if (st.echoDelay) st.echoDelay.delayTime.setTargetAtTime(0.15 + (echoAmt * 0.13), now, tc);" +
                 "        if (st.wideWetL && st.wideWetR) {" +
-                "          st.wideWetL.gain.setTargetAtTime(wideAmt * 0.45, now, tc);" +
-                "          st.wideWetR.gain.setTargetAtTime(wideAmt * 0.45, now, tc);" +
+                "          st.wideWetL.gain.setTargetAtTime(wideAmt * 0.34, now, tc);" +
+                "          st.wideWetR.gain.setTargetAtTime(wideAmt * 0.34, now, tc);" +
                 "        }" +
                 "        if (st.wideDelayL && st.wideDelayR) {" +
-                "          st.wideDelayL.delayTime.setTargetAtTime(0.007 + (wideAmt * 0.011), now, tc);" +
-                "          st.wideDelayR.delayTime.setTargetAtTime(0.014 + (wideAmt * 0.014), now, tc);" +
+                "          st.wideDelayL.delayTime.setTargetAtTime(0.008 + (wideAmt * 0.010), now, tc);" +
+                "          st.wideDelayR.delayTime.setTargetAtTime(0.015 + (wideAmt * 0.012), now, tc);" +
                 "        }" +
                 "        if (st.limiterNode) {" +
                 "          st.limiterNode.threshold.setTargetAtTime(st.limOn ? Number(st.limThreshDb) : 0.0, now, tcFast);" +
-                "          st.limiterNode.knee.setTargetAtTime(st.limOn ? 10.0 : 0.0, now, tcFast);" +
-                "          st.limiterNode.ratio.setTargetAtTime(st.limOn ? 16.0 : 1.0, now, tcFast);" +
+                "          st.limiterNode.knee.setTargetAtTime(st.limOn ? 14.0 : 0.0, now, tcFast);" +
+                "          st.limiterNode.ratio.setTargetAtTime(st.limOn ? 12.0 : 1.0, now, tcFast);" +
                 "        }" +
                 "      } catch (e) {}" +
                 "    }" +
@@ -243,10 +243,10 @@ public class MainActivity extends AppCompatActivity {
                 "        var src = st.ctx.createMediaElementSource(vid);" +
                 "        var inGain = st.ctx.createGain(); inGain.gain.value = softGainToLin(st.gainDb);" +
                 "        var fSub1 = st.ctx.createBiquadFilter(); fSub1.type = 'lowshelf'; fSub1.frequency.value = st.xoverHz.SUB1 || 55; fSub1.gain.value = st.chDb.SUB1 || 0;" +
-                "        var fSub2 = st.ctx.createBiquadFilter(); fSub2.type = 'peaking'; fSub2.frequency.value = st.xoverHz.SUB2 || 95; fSub2.Q.value = 1.3; fSub2.gain.value = st.chDb.SUB2 || 0;" +
-                "        var fLow = st.ctx.createBiquadFilter(); fLow.type = 'peaking'; fLow.frequency.value = st.xoverHz.LOW || 180; fLow.Q.value = 1.2; fLow.gain.value = st.chDb.LOW || 0;" +
-                "        var fLmid = st.ctx.createBiquadFilter(); fLmid.type = 'peaking'; fLmid.frequency.value = st.xoverHz.LMID || 650; fLmid.Q.value = 1.1; fLmid.gain.value = st.chDb.LMID || 0;" +
-                "        var fHmid = st.ctx.createBiquadFilter(); fHmid.type = 'peaking'; fHmid.frequency.value = st.xoverHz.HMID || 2800; fHmid.Q.value = 1.1; fHmid.gain.value = st.chDb.HMID || 0;" +
+                "        var fSub2 = st.ctx.createBiquadFilter(); fSub2.type = 'peaking'; fSub2.frequency.value = st.xoverHz.SUB2 || 95; fSub2.Q.value = 0.9; fSub2.gain.value = st.chDb.SUB2 || 0;" +
+                "        var fLow = st.ctx.createBiquadFilter(); fLow.type = 'peaking'; fLow.frequency.value = st.xoverHz.LOW || 180; fLow.Q.value = 0.85; fLow.gain.value = st.chDb.LOW || 0;" +
+                "        var fLmid = st.ctx.createBiquadFilter(); fLmid.type = 'peaking'; fLmid.frequency.value = st.xoverHz.LMID || 650; fLmid.Q.value = 0.8; fLmid.gain.value = st.chDb.LMID || 0;" +
+                "        var fHmid = st.ctx.createBiquadFilter(); fHmid.type = 'peaking'; fHmid.frequency.value = st.xoverHz.HMID || 2800; fHmid.Q.value = 0.8; fHmid.gain.value = st.chDb.HMID || 0;" +
                 "        var fHigh = st.ctx.createBiquadFilter(); fHigh.type = 'highshelf'; fHigh.frequency.value = st.xoverHz.HIGH || 8000; fHigh.gain.value = st.chDb.HIGH || 0;" +
                 "        var prev = fHigh;" +
                 "        src.connect(inGain); inGain.connect(fSub1); fSub1.connect(fSub2); fSub2.connect(fLow); fLow.connect(fLmid); fLmid.connect(fHmid); fHmid.connect(fHigh);" +
@@ -254,31 +254,31 @@ public class MainActivity extends AppCompatActivity {
                 "        for (var i = 0; i < freqs32.length; i++) {" +
                 "          var nd = st.ctx.createBiquadFilter();" +
                 "          nd.type = (i === 0) ? 'lowshelf' : ((i === freqs32.length - 1) ? 'highshelf' : 'peaking');" +
-                "          nd.frequency.value = freqs32[i]; nd.Q.value = 4.5; nd.gain.value = st.eq32Db[i] || 0;" +
+                "          nd.frequency.value = freqs32[i]; nd.Q.value = 2.4; nd.gain.value = st.eq32Db[i] || 0;" +
                 "          prev.connect(nd); prev = nd; eqNodes.push(nd);" +
                 "        }" +
                 "        var splitter = st.ctx.createChannelSplitter(2);" +
-                "        var eqL = st.ctx.createBiquadFilter(); eqL.type = 'peaking'; eqL.frequency.value = 1000; eqL.Q.value = 0.65; eqL.gain.value = st.masterEqLrDb || 0;" +
-                "        var eqR = st.ctx.createBiquadFilter(); eqR.type = 'peaking'; eqR.frequency.value = 1000; eqR.Q.value = 0.65; eqR.gain.value = st.masterEqLrDb || 0;" +
+                "        var eqL = st.ctx.createBiquadFilter(); eqL.type = 'peaking'; eqL.frequency.value = 1000; eqL.Q.value = 0.55; eqL.gain.value = st.masterEqLrDb || 0;" +
+                "        var eqR = st.ctx.createBiquadFilter(); eqR.type = 'peaking'; eqR.frequency.value = 1000; eqR.Q.value = 0.55; eqR.gain.value = st.masterEqLrDb || 0;" +
                 "        var merger = st.ctx.createChannelMerger(2);" +
                 "        prev.connect(splitter); splitter.connect(eqL, 0); splitter.connect(eqR, 1); eqL.connect(merger, 0, 0); eqR.connect(merger, 0, 1);" +
                 "        var efxSum = st.ctx.createGain(); efxSum.gain.value = 1.0;" +
-                "        var eDelay = st.ctx.createDelay(0.6); eDelay.delayTime.value = 0.18;" +
-                "        var eLp = st.ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 3400;" +
-                "        var eFb = st.ctx.createGain(); eFb.gain.value = 0.15;" +
-                "        var eWet = st.ctx.createGain(); eWet.gain.value = 0.14;" +
-                "        var wDelL = st.ctx.createDelay(0.08); wDelL.delayTime.value = 0.011;" +
-                "        var wDelR = st.ctx.createDelay(0.08); wDelR.delayTime.value = 0.019;" +
-                "        var wWetL = st.ctx.createGain(); wWetL.gain.value = 0.14;" +
-                "        var wWetR = st.ctx.createGain(); wWetR.gain.value = 0.14;" +
+                "        var eDelay = st.ctx.createDelay(0.6); eDelay.delayTime.value = 0.17;" +
+                "        var eLp = st.ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 2800;" +
+                "        var eFb = st.ctx.createGain(); eFb.gain.value = 0.12;" +
+                "        var eWet = st.ctx.createGain(); eWet.gain.value = 0.10;" +
+                "        var wDelL = st.ctx.createDelay(0.08); wDelL.delayTime.value = 0.009;" +
+                "        var wDelR = st.ctx.createDelay(0.08); wDelR.delayTime.value = 0.017;" +
+                "        var wWetL = st.ctx.createGain(); wWetL.gain.value = 0.10;" +
+                "        var wWetR = st.ctx.createGain(); wWetR.gain.value = 0.10;" +
                 "        var wMerge = st.ctx.createChannelMerger(2);" +
                 "        merger.connect(efxSum);" +
                 "        efxSum.connect(eDelay); eDelay.connect(eLp); eLp.connect(eFb); eFb.connect(eDelay); eLp.connect(eWet); eWet.connect(efxSum);" +
-                "        efxSum.connect(wDelL); efxSum.connect(wDelR); wDelL.connect(wWetL); wDelR.connect(wWetR); wWetL.connect(wMerge, 0, 0); wWetR.connect(wMerge, 0, 1); wMerge.connect(efxSum);" +
+                "        efxSum.connect(wDelL); efxSum.connect(wDelR); wDelL.connect(wWetL); wDelR.connect(wWetR); wWetL.connect(wMerge, 0, 0); wWetR.connect(wWetR, 0, 1); wMerge.connect(efxSum);" +
                 "        var mGain = st.ctx.createGain(); mGain.gain.value = softGainToLin(st.masterDb);" +
                 "        var comp = st.ctx.createDynamicsCompressor();" +
-                "        comp.threshold.value = st.limOn ? st.limThreshDb : 0; comp.knee.value = st.limOn ? 10 : 0; comp.ratio.value = st.limOn ? 16 : 1; comp.attack.value = 0.002; comp.release.value = 0.09;" +
-                "        var an = st.ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.72;" +
+                "        comp.threshold.value = st.limOn ? st.limThreshDb : 0; comp.knee.value = st.limOn ? 14 : 0; comp.ratio.value = st.limOn ? 12 : 1; comp.attack.value = 0.003; comp.release.value = 0.10;" +
+                "        var an = st.ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.75;" +
                 "        efxSum.connect(mGain); mGain.connect(comp); comp.connect(an); an.connect(st.ctx.destination);" +
                 "        st.inputGain = inGain;" +
                 "        st.filters = { SUB1: fSub1, SUB2: fSub2, LOW: fLow, LMID: fLmid, HMID: fHmid, HIGH: fHigh };" +
@@ -386,7 +386,7 @@ public class MainActivity extends AppCompatActivity {
 
                 "    var limCard = document.createElement('div'); limCard.style.cssText = 'background:#181e27;border:1px solid #2b3442;border-radius:5px;padding:4px;text-align:center;display:flex;flex-direction:column;align-items:center;';" +
                 "    var limLbl = document.createElement('div'); limLbl.style.cssText = 'font-size:9px;font-weight:bold;color:#38bdf8;margin-bottom:2px;';" +
-                "    var limDbTxt = document.createElement('div'); limDbTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:4px;';" +
+                "    var limDbTxt = document.createElement('div'); limDbTxt.textContent = fmtDb(st.limThreshDb); limDbTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:4px;';" +
                 "    var limArea = document.createElement('div'); limArea.style.cssText = 'width:100%;height:82px;display:flex;justify-content:center;align-items:center;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
                 "    var limBtn = document.createElement('button'); limBtn.type = 'button'; limBtn.style.cssText = 'width:100%;color:#fff;border:none;border-radius:3px;padding:3px 0;font-size:9px;font-weight:bold;';" +
                 "    function syncLimUi(){ limLbl.textContent = st.limOn ? 'LIMITER' : 'BYPASS'; limDbTxt.textContent = fmtDb(st.limThreshDb); limBtn.textContent = st.limOn ? 'ON' : 'OFF'; limBtn.style.background = st.limOn ? '#16a34a' : '#4b5563'; }" +
@@ -479,25 +479,38 @@ public class MainActivity extends AppCompatActivity {
                 "    drawer.appendChild(chRow);" +
 
                 "    var eqBox = document.createElement('div'); eqBox.style.cssText = 'background:#161c26;border:1px solid #2b3442;border-radius:5px;padding:6px 8px;';" +
-                "    var eqTop = document.createElement('div'); eqTop.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';" +
+                "    var eqTop = document.createElement('div'); eqTop.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;';" +
                 "    var eqTitle = document.createElement('span'); eqTitle.textContent = 'EQUALIZER 32 CHANNEL + LED VU'; eqTitle.style.cssText = 'font-size:10px;font-weight:bold;color:#f5b041;';" +
+                "    var eqBtnGroup = document.createElement('div'); eqBtnGroup.style.cssText = 'display:flex;gap:4px;';" +
+                "    var smoothBtn = document.createElement('button'); smoothBtn.type = 'button'; smoothBtn.textContent = 'SMOOTH'; smoothBtn.style.cssText = 'background:#0284c7;color:#ffffff;border:none;border-radius:3px;padding:2px 6px;font-size:9px;font-weight:bold;';" +
+                "    var flatBtn = document.createElement('button'); flatBtn.type = 'button'; flatBtn.textContent = 'FLAT 32'; flatBtn.style.cssText = 'background:#263040;color:#f3f4f6;border:none;border-radius:3px;padding:2px 6px;font-size:9px;font-weight:bold;';" +
                 "    var eqScroll = document.createElement('div'); eqScroll.style.cssText = 'display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;';" +
                 "    var eqSetters = [], eqLabels = [], eqVuCols = [];" +
                 "    for (var b = 0; b < freqs32.length; b++) {" +
                 "      (function(idx){" +
                 "        var bandCard = document.createElement('div'); bandCard.style.cssText = 'min-width:44px;background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:4px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;';" +
                 "        var hzTxt = document.createElement('div'); hzTxt.textContent = fmtHz(freqs32[idx]); hzTxt.style.cssText = 'font-size:8px;font-weight:bold;color:#94a3b8;margin-bottom:2px;';" +
-                "        var dbLbl = document.createElement('div'); dbLbl.textContent = (st.eq32Db[idx] || 0).toFixed(0); dbLbl.style.cssText = 'font-size:8px;color:#f5b041;margin-bottom:3px;';" +
+                "        var dbLbl = document.createElement('div'); var initV = Number(st.eq32Db[idx] || 0); dbLbl.textContent = (initV > 0 ? '+' : '') + initV.toFixed(0); dbLbl.style.cssText = 'font-size:8px;color:#f5b041;margin-bottom:3px;';" +
                 "        var ctrlRow = document.createElement('div'); ctrlRow.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:3px;height:74px;';" +
-                "        var cfBand = createVerticalFader({ min:-12, max:12, step:0.5, length:74, knobH:14, knobW:18, value:st.eq32Db[idx] || 0, onChange:function(v){ st.eq32Db[idx] = v; dbLbl.textContent = (v > 0 ? '+' : '') + v.toFixed(0); applyAudioParams(); } });" +
+                "        var cfBand = createVerticalFader({ min:-12, max:12, step:0.5, length:74, knobH:14, knobW:18, value:initV, onChange:function(v){ st.eq32Db[idx] = v; dbLbl.textContent = (v > 0 ? '+' : '') + v.toFixed(0); applyAudioParams(); } });" +
                 "        var chVu = makeVertVuCol(10, 68, 6);" +
                 "        ctrlRow.appendChild(cfBand.el); ctrlRow.appendChild(chVu.el); bandCard.appendChild(hzTxt); bandCard.appendChild(dbLbl); bandCard.appendChild(ctrlRow); eqScroll.appendChild(bandCard);" +
                 "        eqSetters.push(cfBand.setValue); eqLabels.push(dbLbl); eqVuCols.push(chVu.segs);" +
                 "      })(b);" +
                 "    }" +
-                "    var flatBtn = document.createElement('button'); flatBtn.type = 'button'; flatBtn.textContent = 'FLAT 32'; flatBtn.style.cssText = 'background:#263040;color:#f3f4f6;border:none;border-radius:3px;padding:2px 6px;font-size:9px;font-weight:bold;';" +
-                "    flatBtn.onclick = function(){ for (var k = 0; k < st.eq32Db.length; k++) { st.eq32Db[k] = 0; if (eqSetters[k]) eqSetters[k](0); if (eqLabels[k]) eqLabels[k].textContent = '0'; } applyAudioParams(); };" +
-                "    eqTop.appendChild(eqTitle); eqTop.appendChild(flatBtn); eqBox.appendChild(eqTop); eqBox.appendChild(eqScroll); drawer.appendChild(eqBox);" +
+                "    function applyPreset32(arrVals){" +
+                "      for (var k = 0; k < st.eq32Db.length; k++) {" +
+                "        var valK = Number(arrVals[k] || 0);" +
+                "        st.eq32Db[k] = valK;" +
+                "        if (eqSetters[k]) eqSetters[k](valK);" +
+                "        if (eqLabels[k]) eqLabels[k].textContent = (valK > 0 ? '+' : '') + valK.toFixed(0);" +
+                "      }" +
+                "      applyAudioParams();" +
+                "    }" +
+                "    smoothBtn.onclick = function(){ applyPreset32(smoothEq32); };" +
+                "    flatBtn.onclick = function(){ var zArr = []; for (var k = 0; k < st.eq32Db.length; k++) zArr.push(0); applyPreset32(zArr); };" +
+                "    eqBtnGroup.appendChild(smoothBtn); eqBtnGroup.appendChild(flatBtn);" +
+                "    eqTop.appendChild(eqTitle); eqTop.appendChild(eqBtnGroup); eqBox.appendChild(eqTop); eqBox.appendChild(eqScroll); drawer.appendChild(eqBox);" +
 
                 "    var bar = document.createElement('div'); bar.id = 'livia-rak-dlms'; bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#151920;color:#f5b041;border-top:2px solid #f5b041;padding:7px 10px;font-size:11px;font-weight:bold;';" +
                 "    var title = document.createElement('span'); title.textContent = 'LIVIA RAK DLMS';" +
