@@ -79,6 +79,7 @@ public class MainActivity extends AppCompatActivity {
                 "      window.__LIVIA_DSP_STATE__ = {" +
                 "        gainDb: 0, masterDb: 0, masterEqLrDb: 0, limOn: true, limThreshDb: -3.5, open: false," +
                 "        efxOn: true, echoPct: 12, widePct: 18," +
+                "        bbeOn: true, loContourPct: 35, processPct: 35," +
                 "        muted: { SUB1:false, SUB2:false, LOW:false, LMID:false, HMID:false, HIGH:false }," +
                 "        chDb: { SUB1:0, SUB2:0, LOW:0, LMID:0, HMID:0, HIGH:0 }," +
                 "        xoverHz: { SUB1:55, SUB2:95, LOW:180, LMID:650, HMID:2800, HIGH:8000 }," +
@@ -86,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
                 "        analyser: null, dataArr: null, connectedEl: null, ctx: null," +
                 "        inputGain: null, masterGain: null, filters: null, eq32Nodes: null, eqLrL: null, eqLrR: null, limiterNode: null," +
                 "        echoWet: null, echoFb: null, echoDelay: null, wideWetL: null, wideWetR: null, wideDelayL: null, wideDelayR: null," +
+                "        bbeLoShelf: null, bbeLoDelay: null, bbeLoWet: null, bbeHiShelf: null, bbeMidClarity: null," +
                 "        audioHooked: false" +
                 "      };" +
                 "    }" +
@@ -93,6 +95,9 @@ public class MainActivity extends AppCompatActivity {
                 "    if (typeof st.efxOn !== 'boolean') st.efxOn = true;" +
                 "    if (typeof st.echoPct !== 'number') st.echoPct = 12;" +
                 "    if (typeof st.widePct !== 'number') st.widePct = 18;" +
+                "    if (typeof st.bbeOn !== 'boolean') st.bbeOn = true;" +
+                "    if (typeof st.loContourPct !== 'number') st.loContourPct = 35;" +
+                "    if (typeof st.processPct !== 'number') st.processPct = 35;" +
 
                 "    function fmtDb(v){ var n = Number(v || 0); return (n > 0 ? '+' : '') + n.toFixed(1) + ' dB'; }" +
                 "    function fmtHz(f){ return f >= 1000 ? ((f / 1000).toFixed(f % 1000 === 0 ? 0 : 1) + 'k') : String(f); }" +
@@ -200,6 +205,13 @@ public class MainActivity extends AppCompatActivity {
                 "          st.eqLrL.gain.setTargetAtTime(lrVal, now, tc);" +
                 "          st.eqLrR.gain.setTargetAtTime(lrVal, now, tc);" +
                 "        }" +
+                "        var loAmt = st.bbeOn ? (Math.max(0, Math.min(100, Number(st.loContourPct || 0))) / 100) : 0;" +
+                "        var prAmt = st.bbeOn ? (Math.max(0, Math.min(100, Number(st.processPct || 0))) / 100) : 0;" +
+                "        if (st.bbeLoShelf) st.bbeLoShelf.gain.setTargetAtTime(loAmt * 5.0, now, tc);" +
+                "        if (st.bbeLoDelay) st.bbeLoDelay.delayTime.setTargetAtTime(0.002 + (loAmt * 0.0035), now, tc);" +
+                "        if (st.bbeLoWet) st.bbeLoWet.gain.setTargetAtTime(loAmt * 0.25, now, tc);" +
+                "        if (st.bbeMidClarity) st.bbeMidClarity.gain.setTargetAtTime(prAmt * 2.5, now, tc);" +
+                "        if (st.bbeHiShelf) st.bbeHiShelf.gain.setTargetAtTime(prAmt * 4.5, now, tc);" +
                 "        var echoAmt = st.efxOn ? (Math.max(0, Math.min(100, Number(st.echoPct || 0))) / 100) : 0;" +
                 "        var wideAmt = st.efxOn ? (Math.max(0, Math.min(100, Number(st.widePct || 0))) / 100) : 0;" +
                 "        if (st.echoWet) st.echoWet.gain.setTargetAtTime(echoAmt * 0.42, now, tc);" +
@@ -262,6 +274,15 @@ public class MainActivity extends AppCompatActivity {
                 "        var eqR = st.ctx.createBiquadFilter(); eqR.type = 'peaking'; eqR.frequency.value = 1000; eqR.Q.value = 0.55; eqR.gain.value = st.masterEqLrDb || 0;" +
                 "        var merger = st.ctx.createChannelMerger(2);" +
                 "        prev.connect(splitter); splitter.connect(eqL, 0); splitter.connect(eqR, 1); eqL.connect(merger, 0, 0); eqR.connect(merger, 0, 1);" +
+                "        var bbeBus = st.ctx.createGain(); bbeBus.gain.value = 1.0;" +
+                "        var bbeLoShelf = st.ctx.createBiquadFilter(); bbeLoShelf.type = 'lowshelf'; bbeLoShelf.frequency.value = 72; bbeLoShelf.gain.value = 1.75;" +
+                "        var bbeLoDel = st.ctx.createDelay(0.02); bbeLoDel.delayTime.value = 0.0032;" +
+                "        var bbeLoLp = st.ctx.createBiquadFilter(); bbeLoLp.type = 'lowpass'; bbeLoLp.frequency.value = 165;" +
+                "        var bbeLoWet = st.ctx.createGain(); bbeLoWet.gain.value = 0.08;" +
+                "        var bbeMidCl = st.ctx.createBiquadFilter(); bbeMidCl.type = 'peaking'; bbeMidCl.frequency.value = 3200; bbeMidCl.Q.value = 1.1; bbeMidCl.gain.value = 0.9;" +
+                "        var bbeHiSh = st.ctx.createBiquadFilter(); bbeHiSh.type = 'highshelf'; bbeHiSh.frequency.value = 6200; bbeHiSh.gain.value = 1.6;" +
+                "        merger.connect(bbeLoShelf); bbeLoShelf.connect(bbeMidCl); bbeMidCl.connect(bbeHiSh); bbeHiSh.connect(bbeBus);" +
+                "        merger.connect(bbeLoDel); bbeLoDel.connect(bbeLoLp); bbeLoLp.connect(bbeLoWet); bbeLoWet.connect(bbeBus);" +
                 "        var efxSum = st.ctx.createGain(); efxSum.gain.value = 1.0;" +
                 "        var eDelay = st.ctx.createDelay(0.6); eDelay.delayTime.value = 0.17;" +
                 "        var eLp = st.ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 2800;" +
@@ -272,7 +293,7 @@ public class MainActivity extends AppCompatActivity {
                 "        var wWetL = st.ctx.createGain(); wWetL.gain.value = 0.10;" +
                 "        var wWetR = st.ctx.createGain(); wWetR.gain.value = 0.10;" +
                 "        var wMerge = st.ctx.createChannelMerger(2);" +
-                "        merger.connect(efxSum);" +
+                "        bbeBus.connect(efxSum);" +
                 "        efxSum.connect(eDelay); eDelay.connect(eLp); eLp.connect(eFb); eFb.connect(eDelay); eLp.connect(eWet); eWet.connect(efxSum);" +
                 "        efxSum.connect(wDelL); efxSum.connect(wDelR); wDelL.connect(wWetL); wDelR.connect(wWetR); wWetL.connect(wMerge, 0, 0); wWetR.connect(wWetR, 0, 1); wMerge.connect(efxSum);" +
                 "        var mGain = st.ctx.createGain(); mGain.gain.value = softGainToLin(st.masterDb);" +
@@ -283,6 +304,7 @@ public class MainActivity extends AppCompatActivity {
                 "        st.inputGain = inGain;" +
                 "        st.filters = { SUB1: fSub1, SUB2: fSub2, LOW: fLow, LMID: fLmid, HMID: fHmid, HIGH: fHigh };" +
                 "        st.eq32Nodes = eqNodes; st.eqLrL = eqL; st.eqLrR = eqR;" +
+                "        st.bbeLoShelf = bbeLoShelf; st.bbeLoDelay = bbeLoDel; st.bbeLoWet = bbeLoWet; st.bbeMidClarity = bbeMidCl; st.bbeHiShelf = bbeHiSh;" +
                 "        st.echoWet = eWet; st.echoFb = eFb; st.echoDelay = eDelay;" +
                 "        st.wideWetL = wWetL; st.wideWetR = wWetR; st.wideDelayL = wDelL; st.wideDelayR = wDelR;" +
                 "        st.limiterNode = comp; st.masterGain = mGain;" +
@@ -416,6 +438,30 @@ public class MainActivity extends AppCompatActivity {
                 "    topBusGrid.appendChild(gCard); topBusGrid.appendChild(mCard); topBusGrid.appendChild(limCard); topBusGrid.appendChild(lrCard);" +
                 "    drawer.appendChild(topBusGrid);" +
 
+                "    var bbeBox = document.createElement('div'); bbeBox.style.cssText = 'background:#161c26;border:1px solid #2b3442;border-radius:5px;padding:6px 8px;margin-bottom:8px;';" +
+                "    var bbeHdr = document.createElement('div'); bbeHdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';" +
+                "    var bbeLbl = document.createElement('span'); bbeLbl.textContent = 'BBE SONIC MAXIMIZER'; bbeLbl.style.cssText = 'font-size:10px;font-weight:bold;color:#f5b041;';" +
+                "    var bbeBtn = document.createElement('button'); bbeBtn.type = 'button'; bbeBtn.style.cssText = 'color:#fff;border:none;border-radius:3px;padding:2px 8px;font-size:9px;font-weight:bold;';" +
+                "    function syncBbeBtn(){ bbeBtn.textContent = st.bbeOn ? 'BBE ON' : 'BBE OFF'; bbeBtn.style.background = st.bbeOn ? '#16a34a' : '#4b5563'; }" +
+                "    syncBbeBtn();" +
+                "    bbeBtn.onclick = function(){ st.bbeOn = !st.bbeOn; syncBbeBtn(); applyAudioParams(); };" +
+                "    bbeHdr.appendChild(bbeLbl); bbeHdr.appendChild(bbeBtn); bbeBox.appendChild(bbeHdr);" +
+
+                "    var bbeGrid = document.createElement('div'); bbeGrid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px;';" +
+                "    var loCard = document.createElement('div'); loCard.style.cssText = 'background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:5px;display:flex;flex-direction:column;align-items:center;';" +
+                "    var loTitle = document.createElement('div'); loTitle.textContent = 'LO CONTOUR'; loTitle.style.cssText = 'font-size:9px;font-weight:bold;color:#f5b041;margin-bottom:2px;';" +
+                "    var loValTxt = document.createElement('div'); loValTxt.textContent = Math.round(st.loContourPct) + '%'; loValTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:3px;';" +
+                "    var cfLo = createVerticalFader({ min:0, max:100, step:5, length:66, knobH:16, knobW:22, value:st.loContourPct, onChange:function(v){ st.loContourPct = v; loValTxt.textContent = Math.round(v) + '%'; applyAudioParams(); } });" +
+                "    loCard.appendChild(loTitle); loCard.appendChild(loValTxt); loCard.appendChild(cfLo.el);" +
+
+                "    var prCard = document.createElement('div'); prCard.style.cssText = 'background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:5px;display:flex;flex-direction:column;align-items:center;';" +
+                "    var prTitle = document.createElement('div'); prTitle.textContent = 'PROCESS'; prTitle.style.cssText = 'font-size:9px;font-weight:bold;color:#38bdf8;margin-bottom:2px;';" +
+                "    var prValTxt = document.createElement('div'); prValTxt.textContent = Math.round(st.processPct) + '%'; prValTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:3px;';" +
+                "    var cfPr = createVerticalFader({ min:0, max:100, step:5, length:66, knobH:16, knobW:22, value:st.processPct, onChange:function(v){ st.processPct = v; prValTxt.textContent = Math.round(v) + '%'; applyAudioParams(); } });" +
+                "    prCard.appendChild(prTitle); prCard.appendChild(prValTxt); prCard.appendChild(cfPr.el);" +
+
+                "    bbeGrid.appendChild(loCard); bbeGrid.appendChild(prCard); bbeBox.appendChild(bbeGrid); drawer.appendChild(bbeBox);" +
+
                 "    var efxBox = document.createElement('div'); efxBox.style.cssText = 'background:#161c26;border:1px solid #2b3442;border-radius:5px;padding:6px 8px;margin-bottom:8px;';" +
                 "    var efxHdr = document.createElement('div'); efxHdr.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';" +
                 "    var efxLbl = document.createElement('span'); efxLbl.textContent = 'EFFECT (ECHO & WIDE)'; efxLbl.style.cssText = 'font-size:10px;font-weight:bold;color:#38bdf8;';" +
@@ -429,13 +475,13 @@ public class MainActivity extends AppCompatActivity {
                 "    var echoCard = document.createElement('div'); echoCard.style.cssText = 'background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:5px;display:flex;flex-direction:column;align-items:center;';" +
                 "    var echoTitle = document.createElement('div'); echoTitle.textContent = 'ECHO'; echoTitle.style.cssText = 'font-size:9px;font-weight:bold;color:#f5b041;margin-bottom:2px;';" +
                 "    var echoValTxt = document.createElement('div'); echoValTxt.textContent = Math.round(st.echoPct) + '%'; echoValTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:3px;';" +
-                "    var cfEcho = createVerticalFader({ min:0, max:100, step:5, length:68, knobH:16, knobW:22, value:st.echoPct, onChange:function(v){ st.echoPct = v; echoValTxt.textContent = Math.round(v) + '%'; applyAudioParams(); } });" +
+                "    var cfEcho = createVerticalFader({ min:0, max:100, step:5, length:66, knobH:16, knobW:22, value:st.echoPct, onChange:function(v){ st.echoPct = v; echoValTxt.textContent = Math.round(v) + '%'; applyAudioParams(); } });" +
                 "    echoCard.appendChild(echoTitle); echoCard.appendChild(echoValTxt); echoCard.appendChild(cfEcho.el);" +
 
                 "    var wideCard = document.createElement('div'); wideCard.style.cssText = 'background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:5px;display:flex;flex-direction:column;align-items:center;';" +
                 "    var wideTitle = document.createElement('div'); wideTitle.textContent = 'WIDE'; wideTitle.style.cssText = 'font-size:9px;font-weight:bold;color:#38bdf8;margin-bottom:2px;';" +
                 "    var wideValTxt = document.createElement('div'); wideValTxt.textContent = Math.round(st.widePct) + '%'; wideValTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:3px;';" +
-                "    var cfWide = createVerticalFader({ min:0, max:100, step:5, length:68, knobH:16, knobW:22, value:st.widePct, onChange:function(v){ st.widePct = v; wideValTxt.textContent = Math.round(v) + '%'; applyAudioParams(); } });" +
+                "    var cfWide = createVerticalFader({ min:0, max:100, step:5, length:66, knobH:16, knobW:22, value:st.widePct, onChange:function(v){ st.widePct = v; wideValTxt.textContent = Math.round(v) + '%'; applyAudioParams(); } });" +
                 "    wideCard.appendChild(wideTitle); wideCard.appendChild(wideValTxt); wideCard.appendChild(cfWide.el);" +
 
                 "    efxGrid.appendChild(echoCard); efxGrid.appendChild(wideCard); efxBox.appendChild(efxGrid); drawer.appendChild(efxBox);" +
