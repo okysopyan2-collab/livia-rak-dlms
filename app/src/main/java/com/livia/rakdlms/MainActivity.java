@@ -321,4 +321,13 @@ public class MainActivity extends AppCompatActivity {
                 "        btnRef.onclick = function(){ var nextMute = !st.muted[chKey]; st.muted[chKey] = nextMute; btnRef.textContent = nextMute ? 'MUTE' : 'ON'; btnRef.style.background = nextMute ? '#dc2626' : '#16a34a'; applyAudioParams(); };" +
                 "      })(name, cDbTxt, cBtn, faderArea);" +
                 "      var meterBg = document.createElement('div'); meterBg.style.cssText = 'width:100%;height:6px;background:#090c10;border:1px solid #263040;border-radius:2px;overflow:hidden;margin-bottom:5px;';" +
-                "
+                "      var meterFill = document.createElement('div'); meterFill.style.cssText = 'height:100%;width:10%;background:#22c55e;';" +
+                "      meterBg.appendChild(meterFill); cBox.appendChild(hdr); cBox.appendChild(cDbTxt); cBox.appendChild(faderArea); cBox.appendChild(meterBg); cBox.appendChild(cBtn); chRow.appendChild(cBox);" +
+                "      chEls[name] = { fill: meterFill, clip: cClip };" +
+                "    }" +
+                "    drawer.appendChild(chRow);" +
+
+                "    var lrBox = document.createElement('div'); lrBox.style.cssText = 'background:#161c26;border:1px solid #2b3442;border-radius:5px;padding:6px 8px;margin-bottom:8px;';" +
+                "    var lrHead = document.createElement('div'); lrHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:bold;margin-bottom:6px;';" +
+                "    var lrTitle = document.createElement('span'); lrTitle.textContent = 'MASTER EQ LR'; lrTitle.style.color = '#f5b041';" +
+                "    var lrVal = document.createElement('span'); lrVal.textContent = fmtDb(st.
