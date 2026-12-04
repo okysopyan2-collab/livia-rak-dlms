@@ -72,8 +72,7 @@ public class MainActivity extends AppCompatActivity {
                 "        chDb: { SUB:0, LOW:0, MID:0, HIGH:0 }," +
                 "        eq32Db: eqInit," +
                 "        analyser: null, dataArr: null, connectedEl: null, ctx: null," +
-                "        masterGain: null, filters: null, eq32Nodes: null, eqLrL: null, eqLrR: null, limiterNode: null, audioHooked: false," +
-                "        peakHold: 0" +
+                "        masterGain: null, filters: null, eq32Nodes: null, eqLrL: null, eqLrR: null, limiterNode: null, audioHooked: false" +
                 "      };" +
                 "    }" +
                 "    var st = window.__LIVIA_DSP_STATE__;" +
@@ -219,7 +218,7 @@ public class MainActivity extends AppCompatActivity {
                 "        var comp = st.ctx.createDynamicsCompressor();" +
                 "        comp.threshold.value = st.limOn ? st.limThreshDb : 0;" +
                 "        comp.knee.value = 2; comp.ratio.value = st.limOn ? 24 : 1; comp.attack.value = 0.002; comp.release.value = 0.06;" +
-                "        var an = st.ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.65;" +
+                "        var an = st.ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.72;" +
                 "        merger.connect(mGain); mGain.connect(comp); comp.connect(an); an.connect(st.ctx.destination);" +
                 "        st.filters = { SUB: fSub, LOW: fLow, MID: fMid, HIGH: fHigh };" +
                 "        st.eq32Nodes = eqNodes; st.eqLrL = eqL; st.eqLrR = eqR; st.limiterNode = comp; st.masterGain = mGain;" +
@@ -238,11 +237,11 @@ public class MainActivity extends AppCompatActivity {
                 "        var rng = ranges[bandIdx] || [6, 40];" +
                 "        var sum = 0, cnt = 0;" +
                 "        for (var k = rng[0]; k < rng[1] && k < st.dataArr.length; k++) { sum += st.dataArr[k]; cnt++; }" +
-                "        return Math.min(1.15, (cnt ? (sum / cnt) / 255 : 0) * 1.6);" +
+                "        return Math.min(1.0, (cnt ? (sum / cnt) / 255 : 0) * 0.92);" +
                 "      }" +
                 "      if (playing) {" +
-                "        var t = Date.now() / 120;" +
-                "        return Math.max(0.1, Math.min(0.95, 0.45 + 0.3 * Math.sin(t + bandIdx * 1.35) + 0.18 * Math.cos(t * 1.8 - bandIdx)));" +
+                "        var t = Date.now() / 135;" +
+                "        return Math.max(0.08, Math.min(0.75, 0.32 + 0.2 * Math.sin(t + bandIdx * 1.35) + 0.12 * Math.cos(t * 1.7 - bandIdx)));" +
                 "      }" +
                 "      return 0.02;" +
                 "    }" +
@@ -252,18 +251,18 @@ public class MainActivity extends AppCompatActivity {
                 "      var playing = vid && !vid.paused && !vid.muted && vid.readyState >= 2;" +
                 "      if (st.analyser && st.dataArr && playing) {" +
                 "        var bin = Math.min(st.dataArr.length - 1, Math.floor((idx / 32) * (st.dataArr.length * 0.85)));" +
-                "        return Math.min(1.15, ((st.dataArr[bin] || 0) / 255) * 1.55);" +
+                "        return Math.min(1.0, ((st.dataArr[bin] || 0) / 255) * 0.88);" +
                 "      }" +
                 "      if (playing) {" +
-                "        var t = Date.now() / 115;" +
-                "        return Math.max(0.08, Math.min(0.95, 0.4 + 0.32 * Math.sin(t + idx * 0.45) + 0.2 * Math.cos(t * 1.6 - idx * 0.3)));" +
+                "        var t = Date.now() / 130;" +
+                "        return Math.max(0.06, Math.min(0.72, 0.28 + 0.2 * Math.sin(t + idx * 0.45) + 0.12 * Math.cos(t * 1.5 - idx * 0.3)));" +
                 "      }" +
                 "      return 0.02;" +
                 "    }" +
 
                 "    function applyLimiterCap(pct){" +
                 "      if (!st.limOn) return pct;" +
-                "      var cap = Math.max(25, Math.min(97, 100 + (Number(st.limThreshDb) * 3.8)));" +
+                "      var cap = Math.max(25, Math.min(96, 98 + (Number(st.limThreshDb) * 3.2)));" +
                 "      return pct > cap ? cap : pct;" +
                 "    }" +
 
@@ -271,8 +270,8 @@ public class MainActivity extends AppCompatActivity {
                 "      if (!barEl || !clipEl) return;" +
                 "      var p = Math.max(0, Math.min(100, Math.round(applyLimiterCap(levelPct))));" +
                 "      barEl.style.width = p + '%';" +
-                "      if (p >= 92) { barEl.style.background = '#ef4444'; clipEl.style.background = '#ef4444'; clipEl.style.color = '#ffffff'; }" +
-                "      else if (p >= 72) { barEl.style.background = '#f59e0b'; clipEl.style.background = '#2a1818'; clipEl.style.color = '#f87171'; }" +
+                "      if (p >= 97) { barEl.style.background = '#ef4444'; clipEl.style.background = '#ef4444'; clipEl.style.color = '#ffffff'; }" +
+                "      else if (p >= 76) { barEl.style.background = '#f59e0b'; clipEl.style.background = '#2a1818'; clipEl.style.color = '#f87171'; }" +
                 "      else { barEl.style.background = '#22c55e'; clipEl.style.background = '#2a1818'; clipEl.style.color = '#f87171'; }" +
                 "    }" +
 
@@ -283,7 +282,7 @@ public class MainActivity extends AppCompatActivity {
                 "      for (var i = 0; i < cells.length; i++) {" +
                 "        var on = i < activeCount;" +
                 "        var ratio = i / cells.length;" +
-                "        cells[i].style.background = on ? (ratio >= 0.8 ? '#ef4444' : (ratio >= 0.6 ? '#f59e0b' : '#22c55e')) : '#141a23';" +
+                "        cells[i].style.background = on ? (ratio >= 0.9 ? '#ef4444' : (ratio >= 0.72 ? '#f59e0b' : '#22c55e')) : '#141a23';" +
                 "      }" +
                 "    }" +
 
@@ -398,23 +397,23 @@ public class MainActivity extends AppCompatActivity {
 
                 "    if (!window.__LIVIA_METER_TIMER__) {" +
                 "      window.__LIVIA_METER_TIMER__ = setInterval(function(){" +
-                "        var masterScale = dbToLin(st.masterDb) * dbToLin(st.masterEqLrDb * 0.6);" +
-                "        var masterSig = (readSignal(0) * 0.35 + readSignal(1) * 0.35 + readSignal(2) * 0.3);" +
-                "        var masterPct = masterSig * masterScale * 88;" +
+                "        var masterScale = dbToLin(st.masterDb) * dbToLin(st.masterEqLrDb * 0.5);" +
+                "        var masterSig = (readSignal(0) * 0.3 + readSignal(1) * 0.35 + readSignal(2) * 0.35);" +
+                "        var masterPct = masterSig * masterScale * 68;" +
                 "        setMeter(mMeterFill, mClip, masterPct);" +
-                "        updateVertVu(vuL.segs, masterPct * (0.95 + 0.07 * Math.sin(Date.now() / 105)));" +
-                "        updateVertVu(vuR.segs, masterPct * (0.95 + 0.07 * Math.cos(Date.now() / 120)));" +
-                "        var weights = [1.3, 1.1, 1.0, 0.92];" +
+                "        updateVertVu(vuL.segs, masterPct * (0.96 + 0.05 * Math.sin(Date.now() / 110)));" +
+                "        updateVertVu(vuR.segs, masterPct * (0.96 + 0.05 * Math.cos(Date.now() / 125)));" +
+                "        var weights = [1.0, 0.95, 0.92, 0.88];" +
                 "        for (var j = 0; j < chs.length; j++) {" +
                 "          var kName = chs[j], ref = chEls[kName];" +
                 "          if (!ref) continue;" +
                 "          if (st.muted[kName]) { setMeter(ref.fill, ref.clip, 0); }" +
-                "          else { setMeter(ref.fill, ref.clip, readSignal(j) * masterScale * dbToLin(st.chDb[kName] || 0) * weights[j] * 88); }" +
+                "          else { setMeter(ref.fill, ref.clip, readSignal(j) * masterScale * dbToLin(st.chDb[kName] || 0) * weights[j] * 68); }" +
                 "        }" +
                 "        for (var e = 0; e < eqVuCols.length; e++) {" +
-                "          updateVertVu(eqVuCols[e], readEq32Signal(e) * masterScale * dbToLin(st.eq32Db[e] || 0) * 88);" +
+                "          updateVertVu(eqVuCols[e], readEq32Signal(e) * masterScale * dbToLin(st.eq32Db[e] || 0) * 66);" +
                 "        }" +
-                "      }, 75);" +
+                "      }, 80);" +
                 "    }" +
                 "  } catch (err) {}" +
                 "})();";
