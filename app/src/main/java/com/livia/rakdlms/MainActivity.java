@@ -42,7 +42,7 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 mainHandler.removeCallbacksAndMessages(null);
-                mainHandler.postDelayed(() -> injectDspScript(view), 600L);
+                mainHandler.postDelayed(() -> injectDspScript(view), 500L);
             }
 
             @Override
@@ -72,7 +72,8 @@ public class MainActivity extends AppCompatActivity {
                 "        chDb: { SUB:0, LOW:0, MID:0, HIGH:0 }," +
                 "        eq32Db: eqInit," +
                 "        analyser: null, dataArr: null, connectedEl: null, ctx: null," +
-                "        masterGain: null, filters: null, eq32Nodes: null, eqLrL: null, eqLrR: null, limiterNode: null, audioHooked: false" +
+                "        masterGain: null, filters: null, eq32Nodes: null, eqLrL: null, eqLrR: null, limiterNode: null, audioHooked: false," +
+                "        peakHold: 0" +
                 "      };" +
                 "    }" +
                 "    var st = window.__LIVIA_DSP_STATE__;" +
@@ -134,63 +135,91 @@ public class MainActivity extends AppCompatActivity {
 
                 "    function applyAudioParams(){" +
                 "      try {" +
-                "        if (st.ctx && st.ctx.state === 'suspended') st.ctx.resume();" +
-                "        if (st.masterGain && st.ctx) {" +
-                "          var anySoloActive = !(st.muted.SUB && st.muted.LOW && st.muted.MID && st.muted.HIGH);" +
-                "          st.masterGain.gain.setTargetAtTime(anySoloActive ? dbToLin(st.masterDb) : 0, st.ctx.currentTime, 0.02);" +
+                "        if (st.ctx && st.ctx.state === 'suspended') { st.ctx.resume(); }" +
+                "        if (!st.ctx) return;" +
+                "        var now = st.ctx.currentTime;" +
+                "        var tc = 0.012;" +
+                "        if (st.masterGain) {" +
+                "          var allMuted = st.muted.SUB && st.muted.LOW && st.muted.MID && st.muted.HIGH;" +
+                "          var mTarget = allMuted ? 0 : dbToLin(st.masterDb);" +
+                "          st.masterGain.gain.setTargetAtTime(mTarget, now, tc);" +
                 "        }" +
-                "        if (st.filters && st.ctx) {" +
+                "        if (st.filters) {" +
                 "          var names = ['SUB','LOW','MID','HIGH'];" +
                 "          for (var i = 0; i < names.length; i++) {" +
                 "            var k = names[i];" +
-                "            if (st.filters[k]) st.filters[k].gain.setTargetAtTime(st.muted[k] ? (k === 'SUB' ? -24 : -36) : (st.chDb[k] || 0), st.ctx.currentTime, 0.02);" +
+                "            if (st.filters[k]) {" +
+                "              var gVal = st.muted[k] ? -30 : Number(st.chDb[k] || 0);" +
+                "              st.filters[k].gain.setTargetAtTime(gVal, now, tc);" +
+                "            }" +
                 "          }" +
                 "        }" +
-                "        if (st.eq32Nodes && st.ctx) {" +
+                "        if (st.eq32Nodes) {" +
                 "          for (var b = 0; b < st.eq32Nodes.length; b++) {" +
-                "            if (st.eq32Nodes[b]) st.eq32Nodes[b].gain.setTargetAtTime(st.eq32Db[b] || 0, st.ctx.currentTime, 0.02);" +
+                "            if (st.eq32Nodes[b]) {" +
+                "              st.eq32Nodes[b].gain.setTargetAtTime(Number(st.eq32Db[b] || 0), now, tc);" +
+                "            }" +
                 "          }" +
                 "        }" +
-                "        if (st.eqLrL && st.eqLrR && st.ctx) {" +
-                "          st.eqLrL.gain.setTargetAtTime(st.masterEqLrDb || 0, st.ctx.currentTime, 0.02);" +
-                "          st.eqLrR.gain.setTargetAtTime(st.masterEqLrDb || 0, st.ctx.currentTime, 0.02);" +
+                "        if (st.eqLrL && st.eqLrR) {" +
+                "          var lrVal = Number(st.masterEqLrDb || 0);" +
+                "          st.eqLrL.gain.setTargetAtTime(lrVal, now, tc);" +
+                "          st.eqLrR.gain.setTargetAtTime(lrVal, now, tc);" +
                 "        }" +
-                "        if (st.limiterNode && st.ctx) {" +
-                "          st.limiterNode.threshold.setTargetAtTime(st.limOn ? Number(st.limThreshDb) : 0.0, st.ctx.currentTime, 0.02);" +
-                "          st.limiterNode.ratio.setTargetAtTime(st.limOn ? 20.0 : 1.0, st.ctx.currentTime, 0.02);" +
+                "        if (st.limiterNode) {" +
+                "          st.limiterNode.threshold.setTargetAtTime(st.limOn ? Number(st.limThreshDb) : 0.0, now, tc);" +
+                "          st.limiterNode.ratio.setTargetAtTime(st.limOn ? 24.0 : 1.0, now, tc);" +
+                "          st.limiterNode.attack.setTargetAtTime(st.limOn ? 0.002 : 0.01, now, tc);" +
+                "          st.limiterNode.release.setTargetAtTime(st.limOn ? 0.06 : 0.1, now, tc);" +
                 "        }" +
                 "      } catch (e) {}" +
                 "    }" +
 
+                "    function findActiveMedia(){" +
+                "      var els = document.querySelectorAll('video, audio');" +
+                "      if (!els || !els.length) return null;" +
+                "      for (var i = 0; i < els.length; i++) {" +
+                "        var el = els[i];" +
+                "        if (!el.paused && el.readyState >= 2) return el;" +
+                "      }" +
+                "      return els[0];" +
+                "    }" +
+
                 "    function tryHookAudio(){" +
                 "      try {" +
-                "        var vid = document.querySelector('video, audio');" +
+                "        var vid = findActiveMedia();" +
                 "        if (!vid) return;" +
                 "        if (vid === st.connectedEl && st.audioHooked) { applyAudioParams(); return; }" +
                 "        var AudioCtx = window.AudioContext || window.webkitAudioContext;" +
                 "        if (!AudioCtx) return;" +
                 "        if (!st.ctx) st.ctx = new AudioCtx();" +
-                "        if (st.ctx.state === 'suspended') st.ctx.resume();" +
+                "        if (st.ctx.state === 'suspended') { st.ctx.resume(); }" +
                 "        var src = st.ctx.createMediaElementSource(vid);" +
-                "        var fSub = st.ctx.createBiquadFilter(); fSub.type = 'lowshelf'; fSub.frequency.value = 95; fSub.gain.value = 0;" +
-                "        var fLow = st.ctx.createBiquadFilter(); fLow.type = 'lowshelf'; fLow.frequency.value = 240; fLow.gain.value = 0;" +
-                "        var fMid = st.ctx.createBiquadFilter(); fMid.type = 'peaking'; fMid.frequency.value = 1200; fMid.Q.value = 1.0; fMid.gain.value = 0;" +
-                "        var fHigh = st.ctx.createBiquadFilter(); fHigh.type = 'highshelf'; fHigh.frequency.value = 4800; fHigh.gain.value = 0;" +
+                "        var fSub = st.ctx.createBiquadFilter(); fSub.type = 'lowshelf'; fSub.frequency.value = 85; fSub.gain.value = st.chDb.SUB || 0;" +
+                "        var fLow = st.ctx.createBiquadFilter(); fLow.type = 'peaking'; fLow.frequency.value = 220; fLow.Q.value = 1.1; fLow.gain.value = st.chDb.LOW || 0;" +
+                "        var fMid = st.ctx.createBiquadFilter(); fMid.type = 'peaking'; fMid.frequency.value = 1350; fMid.Q.value = 1.05; fMid.gain.value = st.chDb.MID || 0;" +
+                "        var fHigh = st.ctx.createBiquadFilter(); fHigh.type = 'highshelf'; fHigh.frequency.value = 5500; fHigh.gain.value = st.chDb.HIGH || 0;" +
                 "        var prev = fHigh;" +
                 "        src.connect(fSub); fSub.connect(fLow); fLow.connect(fMid); fMid.connect(fHigh);" +
                 "        var eqNodes = [];" +
                 "        for (var i = 0; i < freqs32.length; i++) {" +
-                "          var nd = st.ctx.createBiquadFilter(); nd.type = 'peaking'; nd.frequency.value = freqs32[i]; nd.Q.value = 4.2; nd.gain.value = st.eq32Db[i] || 0;" +
+                "          var nd = st.ctx.createBiquadFilter();" +
+                "          nd.type = (i === 0) ? 'lowshelf' : ((i === freqs32.length - 1) ? 'highshelf' : 'peaking');" +
+                "          nd.frequency.value = freqs32[i];" +
+                "          nd.Q.value = 4.5;" +
+                "          nd.gain.value = st.eq32Db[i] || 0;" +
                 "          prev.connect(nd); prev = nd; eqNodes.push(nd);" +
                 "        }" +
                 "        var splitter = st.ctx.createChannelSplitter(2);" +
-                "        var eqL = st.ctx.createBiquadFilter(); eqL.type = 'peaking'; eqL.frequency.value = 1000; eqL.Q.value = 0.7; eqL.gain.value = st.masterEqLrDb || 0;" +
-                "        var eqR = st.ctx.createBiquadFilter(); eqR.type = 'peaking'; eqR.frequency.value = 1000; eqR.Q.value = 0.7; eqR.gain.value = st.masterEqLrDb || 0;" +
+                "        var eqL = st.ctx.createBiquadFilter(); eqL.type = 'peaking'; eqL.frequency.value = 1000; eqL.Q.value = 0.65; eqL.gain.value = st.masterEqLrDb || 0;" +
+                "        var eqR = st.ctx.createBiquadFilter(); eqR.type = 'peaking'; eqR.frequency.value = 1000; eqR.Q.value = 0.65; eqR.gain.value = st.masterEqLrDb || 0;" +
                 "        var merger = st.ctx.createChannelMerger(2);" +
                 "        prev.connect(splitter); splitter.connect(eqL, 0); splitter.connect(eqR, 1); eqL.connect(merger, 0, 0); eqR.connect(merger, 0, 1);" +
                 "        var mGain = st.ctx.createGain(); mGain.gain.value = dbToLin(st.masterDb);" +
-                "        var comp = st.ctx.createDynamicsCompressor(); comp.threshold.value = st.limOn ? st.limThreshDb : 0; comp.knee.value = 3; comp.ratio.value = st.limOn ? 20 : 1; comp.attack.value = 0.003; comp.release.value = 0.08;" +
-                "        var an = st.ctx.createAnalyser(); an.fftSize = 256;" +
+                "        var comp = st.ctx.createDynamicsCompressor();" +
+                "        comp.threshold.value = st.limOn ? st.limThreshDb : 0;" +
+                "        comp.knee.value = 2; comp.ratio.value = st.limOn ? 24 : 1; comp.attack.value = 0.002; comp.release.value = 0.06;" +
+                "        var an = st.ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.65;" +
                 "        merger.connect(mGain); mGain.connect(comp); comp.connect(an); an.connect(st.ctx.destination);" +
                 "        st.filters = { SUB: fSub, LOW: fLow, MID: fMid, HIGH: fHigh };" +
                 "        st.eq32Nodes = eqNodes; st.eqLrL = eqL; st.eqLrR = eqR; st.limiterNode = comp; st.masterGain = mGain;" +
@@ -201,38 +230,40 @@ public class MainActivity extends AppCompatActivity {
 
                 "    function readSignal(bandIdx){" +
                 "      tryHookAudio();" +
-                "      var vid = document.querySelector('video, audio');" +
-                "      var playing = vid && !vid.paused && !vid.muted && vid.readyState > 2;" +
+                "      var vid = findActiveMedia();" +
+                "      var playing = vid && !vid.paused && !vid.muted && vid.readyState >= 2;" +
                 "      if (st.analyser && st.dataArr && playing) {" +
                 "        st.analyser.getByteFrequencyData(st.dataArr);" +
-                "        var start = bandIdx * 10, sum = 0, cnt = 0;" +
-                "        for (var k = start; k < start + 10 && k < st.dataArr.length; k++) { sum += st.dataArr[k]; cnt++; }" +
-                "        return Math.min(1, (cnt ? (sum / cnt) / 255 : 0) * 1.45);" +
+                "        var ranges = [[0, 6], [6, 18], [18, 65], [65, 160]];" +
+                "        var rng = ranges[bandIdx] || [6, 40];" +
+                "        var sum = 0, cnt = 0;" +
+                "        for (var k = rng[0]; k < rng[1] && k < st.dataArr.length; k++) { sum += st.dataArr[k]; cnt++; }" +
+                "        return Math.min(1.15, (cnt ? (sum / cnt) / 255 : 0) * 1.6);" +
                 "      }" +
                 "      if (playing) {" +
-                "        var t = Date.now() / 140;" +
-                "        return Math.max(0.08, Math.min(0.95, 0.42 + 0.32 * Math.sin(t + bandIdx * 1.3) + 0.18 * Math.cos(t * 1.7 - bandIdx)));" +
+                "        var t = Date.now() / 120;" +
+                "        return Math.max(0.1, Math.min(0.95, 0.45 + 0.3 * Math.sin(t + bandIdx * 1.35) + 0.18 * Math.cos(t * 1.8 - bandIdx)));" +
                 "      }" +
-                "      return 0.03;" +
+                "      return 0.02;" +
                 "    }" +
 
                 "    function readEq32Signal(idx){" +
-                "      var vid = document.querySelector('video, audio');" +
-                "      var playing = vid && !vid.paused && !vid.muted && vid.readyState > 2;" +
+                "      var vid = findActiveMedia();" +
+                "      var playing = vid && !vid.paused && !vid.muted && vid.readyState >= 2;" +
                 "      if (st.analyser && st.dataArr && playing) {" +
                 "        var bin = Math.min(st.dataArr.length - 1, Math.floor((idx / 32) * (st.dataArr.length * 0.85)));" +
-                "        return Math.min(1, ((st.dataArr[bin] || 0) / 255) * 1.4);" +
+                "        return Math.min(1.15, ((st.dataArr[bin] || 0) / 255) * 1.55);" +
                 "      }" +
                 "      if (playing) {" +
-                "        var t = Date.now() / 130;" +
-                "        return Math.max(0.06, Math.min(0.95, 0.38 + 0.32 * Math.sin(t + idx * 0.45) + 0.2 * Math.cos(t * 1.5 - idx * 0.3)));" +
+                "        var t = Date.now() / 115;" +
+                "        return Math.max(0.08, Math.min(0.95, 0.4 + 0.32 * Math.sin(t + idx * 0.45) + 0.2 * Math.cos(t * 1.6 - idx * 0.3)));" +
                 "      }" +
                 "      return 0.02;" +
                 "    }" +
 
                 "    function applyLimiterCap(pct){" +
                 "      if (!st.limOn) return pct;" +
-                "      var cap = Math.max(25, Math.min(98, 100 + (Number(st.limThreshDb) * 3.5)));" +
+                "      var cap = Math.max(25, Math.min(97, 100 + (Number(st.limThreshDb) * 3.8)));" +
                 "      return pct > cap ? cap : pct;" +
                 "    }" +
 
@@ -362,27 +393,28 @@ public class MainActivity extends AppCompatActivity {
                 "    var bar = document.createElement('div'); bar.id = 'livia-rak-dlms'; bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:#151920;color:#f5b041;border-top:2px solid #f5b041;padding:7px 10px;font-size:11px;font-weight:bold;';" +
                 "    var title = document.createElement('span'); title.textContent = 'LIVIA RAK DLMS';" +
                 "    var btn = document.createElement('button'); btn.type = 'button'; btn.textContent = st.open ? 'TUTUP RACK' : 'BUKA RACK'; btn.style.cssText = 'background:#f5b041;color:#111827;border:none;border-radius:4px;padding:4px 9px;font-size:11px;font-weight:bold;';" +
-                "    btn.onclick = function(){ st.open = drawer.style.display !== 'block'; drawer.style.display = st.open ? 'block' : 'none'; btn.textContent = st.open ? 'TUTUP RACK' : 'BUKA RACK'; };" +
+                "    btn.onclick = function(){ st.open = drawer.style.display !== 'block'; drawer.style.display = st.open ? 'block' : 'none'; btn.textContent = st.open ? 'TUTUP RACK' : 'BUKA RACK'; applyAudioParams(); };" +
                 "    bar.appendChild(title); bar.appendChild(btn); wrap.appendChild(drawer); wrap.appendChild(bar); root.appendChild(wrap);" +
 
                 "    if (!window.__LIVIA_METER_TIMER__) {" +
                 "      window.__LIVIA_METER_TIMER__ = setInterval(function(){" +
-                "        var masterScale = dbToLin(st.masterDb) * dbToLin(st.masterEqLrDb * 0.5);" +
-                "        var masterPct = readSignal(1) * masterScale * 85;" +
+                "        var masterScale = dbToLin(st.masterDb) * dbToLin(st.masterEqLrDb * 0.6);" +
+                "        var masterSig = (readSignal(0) * 0.35 + readSignal(1) * 0.35 + readSignal(2) * 0.3);" +
+                "        var masterPct = masterSig * masterScale * 88;" +
                 "        setMeter(mMeterFill, mClip, masterPct);" +
-                "        updateVertVu(vuL.segs, masterPct * (0.94 + 0.08 * Math.sin(Date.now() / 110)));" +
-                "        updateVertVu(vuR.segs, masterPct * (0.94 + 0.08 * Math.cos(Date.now() / 125)));" +
-                "        var weights = [1.25, 1.05, 1.0, 0.9];" +
+                "        updateVertVu(vuL.segs, masterPct * (0.95 + 0.07 * Math.sin(Date.now() / 105)));" +
+                "        updateVertVu(vuR.segs, masterPct * (0.95 + 0.07 * Math.cos(Date.now() / 120)));" +
+                "        var weights = [1.3, 1.1, 1.0, 0.92];" +
                 "        for (var j = 0; j < chs.length; j++) {" +
                 "          var kName = chs[j], ref = chEls[kName];" +
                 "          if (!ref) continue;" +
                 "          if (st.muted[kName]) { setMeter(ref.fill, ref.clip, 0); }" +
-                "          else { setMeter(ref.fill, ref.clip, readSignal(j) * masterScale * dbToLin(st.chDb[kName] || 0) * weights[j] * 85); }" +
+                "          else { setMeter(ref.fill, ref.clip, readSignal(j) * masterScale * dbToLin(st.chDb[kName] || 0) * weights[j] * 88); }" +
                 "        }" +
                 "        for (var e = 0; e < eqVuCols.length; e++) {" +
-                "          updateVertVu(eqVuCols[e], readEq32Signal(e) * masterScale * dbToLin(st.eq32Db[e] || 0) * 85);" +
+                "          updateVertVu(eqVuCols[e], readEq32Signal(e) * masterScale * dbToLin(st.eq32Db[e] || 0) * 88);" +
                 "        }" +
-                "      }, 85);" +
+                "      }, 75);" +
                 "    }" +
                 "  } catch (err) {}" +
                 "})();";
