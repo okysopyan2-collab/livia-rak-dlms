@@ -84,6 +84,93 @@ public class MainActivity extends AppCompatActivity {
                 "  function fmtHz(f){ return f >= 1000 ? ((f / 1000).toFixed(f % 1000 === 0 ? 0 : 1) + 'k') : String(f); }" +
                 "  function dbToLin(db){ return Math.pow(10, Number(db || 0) / 20); }" +
 
+                "  function createConsoleFader(cfg){" +
+                "    var minV = cfg.min;" +
+                "    var maxV = cfg.max;" +
+                "    var stepV = cfg.step || 0.5;" +
+                "    var heightPx = cfg.height || 82;" +
+                "    var knobH = cfg.knobH || 18;" +
+                "    var knobW = cfg.knobW || 22;" +
+                "    var showScale = !!cfg.showScale;" +
+                "    var curVal = Number(cfg.value || 0);" +
+
+                "    var box = document.createElement('div');" +
+                "    box.style.cssText = 'position:relative;height:' + heightPx + 'px;width:' + (showScale ? '44px' : (knobW + 10) + 'px') + ';display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;';" +
+
+                "    if (showScale) {" +
+                "      var ticksLeft = document.createElement('div');" +
+                "      ticksLeft.style.cssText = 'position:absolute;left:1px;top:6px;bottom:6px;width:10px;display:flex;flex-direction:column;justify-content:space-between;font-size:7px;line-height:1;color:#94a3b8;pointer-events:none;';" +
+                "      ticksLeft.innerHTML = '<span>+12</span><span>0</span><span>-12</span>';" +
+                "      box.appendChild(ticksLeft);" +
+                "    }" +
+
+                "    var track = document.createElement('div');" +
+                "    track.style.cssText = 'position:relative;width:4px;height:' + (heightPx - 10) + 'px;background:#070a0e;border:1px solid #2b3545;border-radius:2px;';" +
+
+                "    var zeroLine = document.createElement('div');" +
+                "    zeroLine.style.cssText = 'position:absolute;left:-4px;right:-4px;top:50%;height:1px;background:#f5b041;opacity:0.75;pointer-events:none;';" +
+                "    track.appendChild(zeroLine);" +
+
+                "    var knob = document.createElement('div');" +
+                "    knob.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:' + knobW + 'px;height:' + knobH + 'px;border-radius:3px;background:linear-gradient(180deg,#8e96a0 0%,#5b626b 48%,#3e444c 52%,#6b727c 100%);border:1px solid #1b1f24;box-shadow:0 2px 4px rgba(0,0,0,0.75),inset 0 1px 0 rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;cursor:grab;pointer-events:none;';" +
+
+                "    var indLine = document.createElement('div');" +
+                "    indLine.style.cssText = 'width:82%;height:2px;background:#f8fafc;border-radius:1px;box-shadow:0 0 2px rgba(255,255,255,0.6);';" +
+                "    knob.appendChild(indLine);" +
+                "    track.appendChild(knob);" +
+                "    box.appendChild(track);" +
+
+                "    function clampStep(v){" +
+                "      var c = Math.max(minV, Math.min(maxV, v));" +
+                "      var s = Math.round(c / stepV) * stepV;" +
+                "      return Math.max(minV, Math.min(maxV, Number(s.toFixed(2))));" +
+                "    }" +
+
+                "    function renderPos(v){" +
+                "      curVal = clampStep(v);" +
+                "      var ratio = (curVal - minV) / (maxV - minV);" +
+                "      var usableH = (heightPx - 10) - knobH;" +
+                "      var topPx = Math.round((1 - ratio) * usableH);" +
+                "      knob.style.top = topPx + 'px';" +
+                "    }" +
+
+                "    function setFromClientY(clientY){" +
+                "      var rect = track.getBoundingClientRect();" +
+                "      var usableH = rect.height - knobH;" +
+                "      var relY = clientY - rect.top - (knobH / 2);" +
+                "      var clampedY = Math.max(0, Math.min(usableH, relY));" +
+                "      var ratio = 1 - (clampedY / (usableH || 1));" +
+                "      var raw = minV + ratio * (maxV - minV);" +
+                "      var nextVal = clampStep(raw);" +
+                "      if (nextVal !== curVal) {" +
+                "        renderPos(nextVal);" +
+                "        if (typeof cfg.onChange === 'function') cfg.onChange(curVal);" +
+                "      }" +
+                "    }" +
+
+                "    box.addEventListener('touchstart', function(ev){" +
+                "      ev.preventDefault();" +
+                "      if (ev.touches && ev.touches.length) setFromClientY(ev.touches[0].clientY);" +
+                "    }, { passive: false });" +
+
+                "    box.addEventListener('touchmove', function(ev){" +
+                "      ev.preventDefault();" +
+                "      if (ev.touches && ev.touches.length) setFromClientY(ev.touches[0].clientY);" +
+                "    }, { passive: false });" +
+
+                "    box.addEventListener('mousedown', function(ev){" +
+                "      ev.preventDefault();" +
+                "      setFromClientY(ev.clientY);" +
+                "      function onMove(mEv){ setFromClientY(mEv.clientY); }" +
+                "      function onUp(){ document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); }" +
+                "      document.addEventListener('mousemove', onMove);" +
+                "      document.addEventListener('mouseup', onUp);" +
+                "    });" +
+
+                "    renderPos(curVal);" +
+                "    return { el: box, setValue: renderPos };" +
+                "  }" +
+
                 "  function applyAudioParams(){" +
                 "    try {" +
                 "      if (st.ctx && st.ctx.state === 'suspended') { st.ctx.resume(); }" +
@@ -360,20 +447,7 @@ public class MainActivity extends AppCompatActivity {
                 "      cDbTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:4px;';" +
 
                 "      var faderArea = document.createElement('div');" +
-                "      faderArea.style.cssText = 'width:100%;height:84px;display:flex;justify-content:center;align-items:center;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;padding:4px 0;box-sizing:border-box;';" +
-
-                "      var vFader = document.createElement('input');" +
-                "      vFader.type = 'range';" +
-                "      vFader.min = '-12'; vFader.max = '12'; vFader.step = '0.5';" +
-                "      vFader.value = String(st.chDb[name] || 0);" +
-                "      vFader.style.cssText = 'writing-mode:vertical-lr;direction:rtl;height:74px;width:24px;accent-color:#f5b041;cursor:pointer;';" +
-                "      faderArea.appendChild(vFader);" +
-
-                "      var meterBg = document.createElement('div');" +
-                "      meterBg.style.cssText = 'width:100%;height:6px;background:#090c10;border:1px solid #263040;border-radius:2px;overflow:hidden;margin-bottom:5px;';" +
-                "      var meterFill = document.createElement('div');" +
-                "      meterFill.style.cssText = 'height:100%;width:10%;background:#22c55e;transition:width 70ms linear;';" +
-                "      meterBg.appendChild(meterFill);" +
+                "      faderArea.style.cssText = 'width:100%;height:92px;display:flex;justify-content:center;align-items:center;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;padding:2px 0;box-sizing:border-box;';" +
 
                 "      var cBtn = document.createElement('button');" +
                 "      cBtn.type = 'button';" +
@@ -381,13 +455,17 @@ public class MainActivity extends AppCompatActivity {
                 "      cBtn.textContent = isMuted ? 'MUTE' : 'ON';" +
                 "      cBtn.style.cssText = 'width:100%;background:' + (isMuted ? '#dc2626' : '#16a34a') + ';color:#fff;border:none;border-radius:3px;padding:3px 0;font-size:10px;font-weight:bold;';" +
 
-                "      (function(chKey, faderEl, dbEl, btnRef){" +
-                "        faderEl.oninput = function(){" +
-                "          var v = parseFloat(faderEl.value) || 0;" +
-                "          st.chDb[chKey] = v;" +
-                "          dbEl.textContent = fmtDb(v);" +
-                "          applyAudioParams();" +
-                "        };" +
+                "      (function(chKey, dbEl, btnRef, areaEl){" +
+                "        var cf = createConsoleFader({" +
+                "          min: -12, max: 12, step: 0.5, height: 86, knobH: 18, knobW: 24, showScale: true," +
+                "          value: st.chDb[chKey] || 0," +
+                "          onChange: function(v){" +
+                "            st.chDb[chKey] = v;" +
+                "            dbEl.textContent = fmtDb(v);" +
+                "            applyAudioParams();" +
+                "          }" +
+                "        });" +
+                "        areaEl.appendChild(cf.el);" +
                 "        btnRef.onclick = function(){" +
                 "          var nextMute = !st.muted[chKey];" +
                 "          st.muted[chKey] = nextMute;" +
@@ -395,7 +473,13 @@ public class MainActivity extends AppCompatActivity {
                 "          btnRef.style.background = nextMute ? '#dc2626' : '#16a34a';" +
                 "          applyAudioParams();" +
                 "        };" +
-                "      })(name, vFader, cDbTxt, cBtn);" +
+                "      })(name, cDbTxt, cBtn, faderArea);" +
+
+                "      var meterBg = document.createElement('div');" +
+                "      meterBg.style.cssText = 'width:100%;height:6px;background:#090c10;border:1px solid #263040;border-radius:2px;overflow:hidden;margin-bottom:5px;';" +
+                "      var meterFill = document.createElement('div');" +
+                "      meterFill.style.cssText = 'height:100%;width:10%;background:#22c55e;transition:width 70ms linear;';" +
+                "      meterBg.appendChild(meterFill);" +
 
                 "      cBox.appendChild(hdr);" +
                 "      cBox.appendChild(cDbTxt);" +
@@ -461,7 +545,7 @@ public class MainActivity extends AppCompatActivity {
                 "    var eqScroll = document.createElement('div');" +
                 "    eqScroll.style.cssText = 'display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;';" +
 
-                "    var eqInputs = [];" +
+                "    var eqSetters = [];" +
                 "    var eqLabels = [];" +
                 "    var eqVuCols = [];" +
                 "    for (var b = 0; b < freqs32.length; b++) {" +
@@ -476,21 +560,20 @@ public class MainActivity extends AppCompatActivity {
                 "        dbLbl.style.cssText = 'font-size:8px;color:#f5b041;margin-bottom:3px;';" +
 
                 "        var ctrlRow = document.createElement('div');" +
-                "        ctrlRow.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:4px;height:70px;';" +
+                "        ctrlRow.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:3px;height:74px;';" +
 
-                "        var bSl = document.createElement('input');" +
-                "        bSl.type = 'range'; bSl.min = '-12'; bSl.max = '12'; bSl.step = '0.5';" +
-                "        bSl.value = String(st.eq32Db[idx] || 0);" +
-                "        bSl.style.cssText = 'writing-mode:vertical-lr;direction:rtl;height:68px;width:18px;accent-color:#f5b041;cursor:pointer;';" +
-                "        bSl.oninput = function(){" +
-                "          var v = parseFloat(bSl.value) || 0;" +
-                "          st.eq32Db[idx] = v;" +
-                "          dbLbl.textContent = (v > 0 ? '+' : '') + v.toFixed(0);" +
-                "          applyAudioParams();" +
-                "        };" +
+                "        var cfBand = createConsoleFader({" +
+                "          min: -12, max: 12, step: 0.5, height: 74, knobH: 14, knobW: 18, showScale: false," +
+                "          value: st.eq32Db[idx] || 0," +
+                "          onChange: function(v){" +
+                "            st.eq32Db[idx] = v;" +
+                "            dbLbl.textContent = (v > 0 ? '+' : '') + v.toFixed(0);" +
+                "            applyAudioParams();" +
+                "          }" +
+                "        });" +
 
                 "        var vuCol = document.createElement('div');" +
-                "        vuCol.style.cssText = 'display:flex;flex-direction:column-reverse;gap:1.5px;width:6px;height:66px;background:#080b10;padding:1.5px;border-radius:2px;border:1px solid #1e2633;';" +
+                "        vuCol.style.cssText = 'display:flex;flex-direction:column-reverse;gap:1.5px;width:6px;height:68px;background:#080b10;padding:1.5px;border-radius:2px;border:1px solid #1e2633;';" +
                 "        var chSegs = [];" +
                 "        for (var s = 0; s < 10; s++) {" +
                 "          var led = document.createElement('div');" +
@@ -499,11 +582,11 @@ public class MainActivity extends AppCompatActivity {
                 "          chSegs.push(led);" +
                 "        }" +
 
-                "        ctrlRow.appendChild(bSl);" +
+                "        ctrlRow.appendChild(cfBand.el);" +
                 "        ctrlRow.appendChild(vuCol);" +
                 "        bandCard.appendChild(hzTxt); bandCard.appendChild(dbLbl); bandCard.appendChild(ctrlRow);" +
                 "        eqScroll.appendChild(bandCard);" +
-                "        eqInputs.push(bSl);" +
+                "        eqSetters.push(cfBand.setValue);" +
                 "        eqLabels.push(dbLbl);" +
                 "        eqVuCols.push(chSegs);" +
                 "      })(b);" +
@@ -516,7 +599,7 @@ public class MainActivity extends AppCompatActivity {
                 "    flatBtn.onclick = function(){" +
                 "      for (var k = 0; k < st.eq32Db.length; k++) {" +
                 "        st.eq32Db[k] = 0;" +
-                "        if (eqInputs[k]) eqInputs[k].value = '0';" +
+                "        if (eqSetters[k]) eqSetters[k](0);" +
                 "        if (eqLabels[k]) eqLabels[k].textContent = '0';" +
                 "      }" +
                 "      applyAudioParams();" +
