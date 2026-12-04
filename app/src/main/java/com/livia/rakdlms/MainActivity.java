@@ -213,6 +213,22 @@ public class MainActivity extends AppCompatActivity {
                 "    return 0.03;" +
                 "  }" +
 
+                "  function readEq32Signal(idx){" +
+                "    var vid = document.querySelector('video, audio');" +
+                "    var playing = vid && !vid.paused && !vid.muted && vid.readyState > 2;" +
+                "    if (st.analyser && st.dataArr && playing) {" +
+                "      var bin = Math.min(st.dataArr.length - 1, Math.floor((idx / 32) * (st.dataArr.length * 0.85)));" +
+                "      var v = (st.dataArr[bin] || 0) / 255;" +
+                "      return Math.min(1, v * 1.4);" +
+                "    }" +
+                "    if (playing) {" +
+                "      var t = Date.now() / 130;" +
+                "      var w = 0.38 + 0.32 * Math.sin(t + idx * 0.45) + 0.2 * Math.cos(t * 1.5 - idx * 0.3);" +
+                "      return Math.max(0.06, Math.min(0.95, w));" +
+                "    }" +
+                "    return 0.02;" +
+                "  }" +
+
                 "  function applyLimiterCap(pct){" +
                 "    if (!st.limOn) return pct;" +
                 "    var cap = Math.max(25, Math.min(98, 100 + (Number(st.limThreshDb) * 3.5)));" +
@@ -440,37 +456,56 @@ public class MainActivity extends AppCompatActivity {
                 "    var eqTop = document.createElement('div');" +
                 "    eqTop.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;';" +
                 "    var eqTitle = document.createElement('span');" +
-                "    eqTitle.textContent = 'EQUALIZER 32 CHANNEL';" +
+                "    eqTitle.textContent = 'EQUALIZER 32 CHANNEL + LED VU';" +
                 "    eqTitle.style.cssText = 'font-size:10px;font-weight:bold;color:#f5b041;';" +
                 "    var eqScroll = document.createElement('div');" +
                 "    eqScroll.style.cssText = 'display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;';" +
 
                 "    var eqInputs = [];" +
                 "    var eqLabels = [];" +
+                "    var eqVuCols = [];" +
                 "    for (var b = 0; b < freqs32.length; b++) {" +
                 "      (function(idx){" +
                 "        var bandCard = document.createElement('div');" +
-                "        bandCard.style.cssText = 'min-width:34px;background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:4px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;';" +
+                "        bandCard.style.cssText = 'min-width:44px;background:#10151d;border:1px solid #232c3a;border-radius:4px;padding:4px 3px;text-align:center;display:flex;flex-direction:column;align-items:center;';" +
                 "        var hzTxt = document.createElement('div');" +
                 "        hzTxt.textContent = fmtHz(freqs32[idx]);" +
                 "        hzTxt.style.cssText = 'font-size:8px;font-weight:bold;color:#94a3b8;margin-bottom:2px;';" +
                 "        var dbLbl = document.createElement('div');" +
                 "        dbLbl.textContent = (st.eq32Db[idx] || 0).toFixed(0);" +
                 "        dbLbl.style.cssText = 'font-size:8px;color:#f5b041;margin-bottom:3px;';" +
+
+                "        var ctrlRow = document.createElement('div');" +
+                "        ctrlRow.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:4px;height:70px;';" +
+
                 "        var bSl = document.createElement('input');" +
                 "        bSl.type = 'range'; bSl.min = '-12'; bSl.max = '12'; bSl.step = '0.5';" +
                 "        bSl.value = String(st.eq32Db[idx] || 0);" +
-                "        bSl.style.cssText = 'writing-mode:vertical-lr;direction:rtl;height:68px;width:20px;accent-color:#f5b041;cursor:pointer;';" +
+                "        bSl.style.cssText = 'writing-mode:vertical-lr;direction:rtl;height:68px;width:18px;accent-color:#f5b041;cursor:pointer;';" +
                 "        bSl.oninput = function(){" +
                 "          var v = parseFloat(bSl.value) || 0;" +
                 "          st.eq32Db[idx] = v;" +
                 "          dbLbl.textContent = (v > 0 ? '+' : '') + v.toFixed(0);" +
                 "          applyAudioParams();" +
                 "        };" +
-                "        bandCard.appendChild(hzTxt); bandCard.appendChild(dbLbl); bandCard.appendChild(bSl);" +
+
+                "        var vuCol = document.createElement('div');" +
+                "        vuCol.style.cssText = 'display:flex;flex-direction:column-reverse;gap:1.5px;width:6px;height:66px;background:#080b10;padding:1.5px;border-radius:2px;border:1px solid #1e2633;';" +
+                "        var chSegs = [];" +
+                "        for (var s = 0; s < 10; s++) {" +
+                "          var led = document.createElement('div');" +
+                "          led.style.cssText = 'flex:1;width:100%;border-radius:1px;background:#141a23;transition:background 60ms linear;';" +
+                "          vuCol.appendChild(led);" +
+                "          chSegs.push(led);" +
+                "        }" +
+
+                "        ctrlRow.appendChild(bSl);" +
+                "        ctrlRow.appendChild(vuCol);" +
+                "        bandCard.appendChild(hzTxt); bandCard.appendChild(dbLbl); bandCard.appendChild(ctrlRow);" +
                 "        eqScroll.appendChild(bandCard);" +
                 "        eqInputs.push(bSl);" +
                 "        eqLabels.push(dbLbl);" +
+                "        eqVuCols.push(chSegs);" +
                 "      })(b);" +
                 "    }" +
 
@@ -530,6 +565,11 @@ public class MainActivity extends AppCompatActivity {
                 "            var chLvl = readSignal(j) * masterScale * chScale * weights[j] * 85;" +
                 "            setMeter(ref.fill, ref.clip, chLvl);" +
                 "          }" +
+                "        }" +
+                "        for (var e = 0; e < eqVuCols.length; e++) {" +
+                "          var bandScale = dbToLin(st.eq32Db[e] || 0);" +
+                "          var bandPct = readEq32Signal(e) * masterScale * bandScale * 85;" +
+                "          updateLedVu(eqVuCols[e], bandPct);" +
                 "        }" +
                 "      }, 85);" +
                 "    }" +
