@@ -95,7 +95,7 @@ public class MainActivity extends AppCompatActivity {
                 "      var curVal = Number(cfg.value || 0);" +
 
                 "      var box = document.createElement('div');" +
-                "      box.style.cssText = 'position:relative;height:' + lenPx + 'px;width:' + (knobW + 14) + 'px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;';" +
+                "      box.style.cssText = 'position:relative;height:' + lenPx + 'px;width:' + (knobW + 10) + 'px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;';" +
 
                 "      var track = document.createElement('div');" +
                 "      track.style.cssText = 'position:relative;width:4px;height:' + (lenPx - 10) + 'px;background:#070a0e;border:1px solid #2b3545;border-radius:2px;';" +
@@ -138,6 +138,18 @@ public class MainActivity extends AppCompatActivity {
                 "      box.addEventListener('touchmove', function(ev){ if (ev.cancelable) ev.preventDefault(); if (ev.touches && ev.touches.length) setFromClientY(ev.touches[0].clientY); }, { passive: false });" +
                 "      renderPos(curVal);" +
                 "      return { el: box, setValue: renderPos };" +
+                "    }" +
+
+                "    function makeVertVuCol(count, heightPx, widthPx){" +
+                "      var col = document.createElement('div');" +
+                "      col.style.cssText = 'display:flex;flex-direction:column-reverse;gap:1.5px;width:' + (widthPx || 6) + 'px;height:' + (heightPx || 74) + 'px;background:#080b10;padding:1.5px;border-radius:2px;border:1px solid #1e2633;box-sizing:border-box;';" +
+                "      var segs = [];" +
+                "      for (var s = 0; s < count; s++) {" +
+                "        var led = document.createElement('div');" +
+                "        led.style.cssText = 'flex:1;width:100%;border-radius:1px;background:#141a23;';" +
+                "        col.appendChild(led); segs.push(led);" +
+                "      }" +
+                "      return { el: col, segs: segs };" +
                 "    }" +
 
                 "    function applyAudioParams(){" +
@@ -277,13 +289,11 @@ public class MainActivity extends AppCompatActivity {
                 "      return pct > cap ? cap : pct;" +
                 "    }" +
 
-                "    function setMeter(barEl, clipEl, levelPct){" +
-                "      if (!barEl || !clipEl) return;" +
-                "      var p = Math.max(0, Math.min(100, Math.round(applyLimiterCap(levelPct))));" +
-                "      barEl.style.width = p + '%';" +
-                "      if (p >= 97) { barEl.style.background = '#ef4444'; clipEl.style.background = '#ef4444'; clipEl.style.color = '#ffffff'; }" +
-                "      else if (p >= 76) { barEl.style.background = '#f59e0b'; clipEl.style.background = '#2a1818'; clipEl.style.color = '#f87171'; }" +
-                "      else { barEl.style.background = '#22c55e'; clipEl.style.background = '#2a1818'; clipEl.style.color = '#f87171'; }" +
+                "    function setClipBadge(clipEl, pct){" +
+                "      if (!clipEl) return;" +
+                "      var p = Math.max(0, Math.min(100, Math.round(applyLimiterCap(pct))));" +
+                "      if (p >= 97) { clipEl.style.background = '#ef4444'; clipEl.style.color = '#ffffff'; }" +
+                "      else { clipEl.style.background = '#2a1818'; clipEl.style.color = '#f87171'; }" +
                 "    }" +
 
                 "    function updateVertVu(cells, pct){" +
@@ -309,11 +319,12 @@ public class MainActivity extends AppCompatActivity {
                 "    topBusGrid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;';" +
 
                 "    var gCard = document.createElement('div'); gCard.style.cssText = 'background:#181e27;border:1px solid #2b3442;border-radius:5px;padding:4px;text-align:center;display:flex;flex-direction:column;align-items:center;';" +
-                "    var gLbl = document.createElement('div'); gLbl.textContent = 'GAIN'; gLbl.style.cssText = 'font-size:10px;font-weight:bold;color:#fbbf24;margin-bottom:2px;';" +
+                "    var gLbl = document.createElement('div'); gLbl.textContent = 'GAIN'; gLbl.style.cssText = 'font-size:9px;font-weight:bold;color:#fbbf24;margin-bottom:2px;';" +
                 "    var gDbTxt = document.createElement('div'); gDbTxt.textContent = fmtDb(st.gainDb); gDbTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:4px;';" +
-                "    var gArea = document.createElement('div'); gArea.style.cssText = 'width:100%;height:84px;display:flex;justify-content:center;align-items:center;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
-                "    var cfGain = createVerticalFader({ min:-12, max:18, step:0.5, length:78, knobH:18, knobW:22, value:st.gainDb, onChange:function(v){ st.gainDb = v; gDbTxt.textContent = fmtDb(v); applyAudioParams(); } });" +
-                "    gArea.appendChild(cfGain.el);" +
+                "    var gArea = document.createElement('div'); gArea.style.cssText = 'width:100%;height:84px;display:flex;justify-content:center;align-items:center;gap:3px;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
+                "    var cfGain = createVerticalFader({ min:-12, max:18, step:0.5, length:78, knobH:18, knobW:20, value:st.gainDb, onChange:function(v){ st.gainDb = v; gDbTxt.textContent = fmtDb(v); applyAudioParams(); } });" +
+                "    var gVu = makeVertVuCol(10, 74, 6);" +
+                "    gArea.appendChild(cfGain.el); gArea.appendChild(gVu.el);" +
                 "    var gReset = document.createElement('button'); gReset.type = 'button'; gReset.textContent = '0 dB'; gReset.style.cssText = 'width:100%;background:#263040;color:#f3f4f6;border:none;border-radius:3px;padding:3px 0;font-size:9px;font-weight:bold;';" +
                 "    var setGainUi = cfGain.setValue;" +
                 "    gReset.onclick = function(){ st.gainDb = 0; gDbTxt.textContent = fmtDb(0); if (setGainUi) setGainUi(0); applyAudioParams(); };" +
@@ -325,12 +336,12 @@ public class MainActivity extends AppCompatActivity {
                 "    var mClip = document.createElement('span'); mClip.textContent = 'CLIP'; mClip.style.cssText = 'background:#2a1818;color:#f87171;border:1px solid #991b1b;border-radius:2px;padding:0 2px;font-size:7px;font-weight:bold;';" +
                 "    mHdr.appendChild(mLbl); mHdr.appendChild(mClip);" +
                 "    var mDbTxt = document.createElement('div'); mDbTxt.textContent = fmtDb(st.masterDb); mDbTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:4px;';" +
-                "    var mArea = document.createElement('div'); mArea.style.cssText = 'width:100%;height:84px;display:flex;justify-content:center;align-items:center;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
-                "    var cfMaster = createVerticalFader({ min:-24, max:12, step:0.5, length:78, knobH:18, knobW:22, value:st.masterDb, onChange:function(v){ st.masterDb = v; mDbTxt.textContent = fmtDb(v); applyAudioParams(); } });" +
-                "    mArea.appendChild(cfMaster.el);" +
-                "    var mMeterBg = document.createElement('div'); mMeterBg.style.cssText = 'width:100%;height:19px;background:#090c10;border:1px solid #263040;border-radius:3px;overflow:hidden;display:flex;align-items:center;';" +
-                "    var mMeterFill = document.createElement('div'); mMeterFill.style.cssText = 'height:100%;width:15%;background:#22c55e;';" +
-                "    mMeterBg.appendChild(mMeterFill); mCard.appendChild(mHdr); mCard.appendChild(mDbTxt); mCard.appendChild(mArea); mCard.appendChild(mMeterBg);" +
+                "    var mArea = document.createElement('div'); mArea.style.cssText = 'width:100%;height:84px;display:flex;justify-content:center;align-items:center;gap:3px;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
+                "    var cfMaster = createVerticalFader({ min:-24, max:12, step:0.5, length:78, knobH:18, knobW:20, value:st.masterDb, onChange:function(v){ st.masterDb = v; mDbTxt.textContent = fmtDb(v); applyAudioParams(); } });" +
+                "    var mVu = makeVertVuCol(10, 74, 6);" +
+                "    mArea.appendChild(cfMaster.el); mArea.appendChild(mVu.el);" +
+                "    var mFoot = document.createElement('div'); mFoot.textContent = 'M-VU'; mFoot.style.cssText = 'width:100%;background:#10151d;border:1px solid #232c3a;color:#94a3b8;border-radius:3px;padding:3px 0;font-size:9px;font-weight:bold;';" +
+                "    mCard.appendChild(mHdr); mCard.appendChild(mDbTxt); mCard.appendChild(mArea); mCard.appendChild(mFoot);" +
 
                 "    var limCard = document.createElement('div'); limCard.style.cssText = 'background:#181e27;border:1px solid #2b3442;border-radius:5px;padding:4px;text-align:center;display:flex;flex-direction:column;align-items:center;';" +
                 "    var limLbl = document.createElement('div'); limLbl.style.cssText = 'font-size:9px;font-weight:bold;color:#38bdf8;margin-bottom:2px;';" +
@@ -347,8 +358,8 @@ public class MainActivity extends AppCompatActivity {
                 "    var lrCard = document.createElement('div'); lrCard.style.cssText = 'background:#181e27;border:1px solid #2b3442;border-radius:5px;padding:4px;text-align:center;display:flex;flex-direction:column;align-items:center;';" +
                 "    var lrLbl = document.createElement('div'); lrLbl.textContent = 'EQ LR'; lrLbl.style.cssText = 'font-size:9px;font-weight:bold;color:#f5b041;margin-bottom:2px;';" +
                 "    var lrDbTxt = document.createElement('div'); lrDbTxt.textContent = fmtDb(st.masterEqLrDb); lrDbTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:4px;';" +
-                "    var lrRow = document.createElement('div'); lrRow.style.cssText = 'width:100%;height:84px;display:flex;justify-content:center;align-items:center;gap:3px;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
-                "    var cfLr = createVerticalFader({ min:-12, max:12, step:0.5, length:78, knobH:18, knobW:20, value:st.masterEqLrDb, onChange:function(v){ st.masterEqLrDb = v; lrDbTxt.textContent = fmtDb(v); applyAudioParams(); } });" +
+                "    var lrRow = document.createElement('div'); lrRow.style.cssText = 'width:100%;height:84px;display:flex;justify-content:center;align-items:center;gap:2px;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
+                "    var cfLr = createVerticalFader({ min:-12, max:12, step:0.5, length:78, knobH:18, knobW:18, value:st.masterEqLrDb, onChange:function(v){ st.masterEqLrDb = v; lrDbTxt.textContent = fmtDb(v); applyAudioParams(); } });" +
                 "    function makeVertVu(tagStr){" +
                 "      var colWrap = document.createElement('div'); colWrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;height:76px;';" +
                 "      var tEl = document.createElement('span'); tEl.textContent = tagStr; tEl.style.cssText = 'font-size:7px;font-weight:bold;color:#94a3b8;margin-bottom:1px;';" +
@@ -358,7 +369,7 @@ public class MainActivity extends AppCompatActivity {
                 "    }" +
                 "    var vuL = makeVertVu('L'), vuR = makeVertVu('R');" +
                 "    lrRow.appendChild(cfLr.el); lrRow.appendChild(vuL.el); lrRow.appendChild(vuR.el);" +
-                "    var lrFoot = document.createElement('div'); lrFoot.textContent = 'L / R VU'; lrFoot.style.cssText = 'font-size:9px;color:#94a3b8;padding:3px 0;';" +
+                "    var lrFoot = document.createElement('div'); lrFoot.textContent = 'L / R VU'; lrFoot.style.cssText = 'width:100%;background:#10151d;border:1px solid #232c3a;color:#94a3b8;border-radius:3px;padding:3px 0;font-size:9px;font-weight:bold;';" +
                 "    lrCard.appendChild(lrLbl); lrCard.appendChild(lrDbTxt); lrCard.appendChild(lrRow); lrCard.appendChild(lrFoot);" +
 
                 "    topBusGrid.appendChild(gCard); topBusGrid.appendChild(mCard); topBusGrid.appendChild(limCard); topBusGrid.appendChild(lrCard);" +
@@ -374,18 +385,17 @@ public class MainActivity extends AppCompatActivity {
                 "      var cClip = document.createElement('span'); cClip.textContent = 'CLIP'; cClip.style.cssText = 'background:#2a1818;color:#f87171;border:1px solid #991b1b;border-radius:2px;padding:0 3px;font-size:8px;font-weight:bold;';" +
                 "      hdr.appendChild(cLbl); hdr.appendChild(cClip);" +
                 "      var cDbTxt = document.createElement('div'); cDbTxt.textContent = fmtDb(st.chDb[name] || 0); cDbTxt.style.cssText = 'font-size:9px;color:#cbd5e1;margin-bottom:4px;';" +
-                "      var faderArea = document.createElement('div'); faderArea.style.cssText = 'width:100%;height:86px;display:flex;justify-content:center;align-items:center;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
+                "      var faderArea = document.createElement('div'); faderArea.style.cssText = 'width:100%;height:86px;display:flex;justify-content:center;align-items:center;gap:4px;background:#10151d;border:1px solid #232c3a;border-radius:4px;margin-bottom:5px;';" +
                 "      var cBtn = document.createElement('button'); cBtn.type = 'button';" +
                 "      var isMuted = !!st.muted[name]; cBtn.textContent = isMuted ? 'MUTE' : 'ON'; cBtn.style.cssText = 'width:100%;background:' + (isMuted ? '#dc2626' : '#16a34a') + ';color:#fff;border:none;border-radius:3px;padding:3px 0;font-size:10px;font-weight:bold;';" +
-                "      (function(chKey, dbEl, btnRef, areaEl){" +
-                "        var cf = createVerticalFader({ min:-12, max:12, step:0.5, length:80, knobH:18, knobW:24, value:st.chDb[chKey] || 0, onChange:function(v){ st.chDb[chKey] = v; dbEl.textContent = fmtDb(v); applyAudioParams(); } });" +
-                "        areaEl.appendChild(cf.el);" +
+                "      var chVu = makeVertVuCol(10, 76, 6);" +
+                "      (function(chKey, dbEl, btnRef, areaEl, vuColEl){" +
+                "        var cf = createVerticalFader({ min:-12, max:12, step:0.5, length:80, knobH:18, knobW:22, value:st.chDb[chKey] || 0, onChange:function(v){ st.chDb[chKey] = v; dbEl.textContent = fmtDb(v); applyAudioParams(); } });" +
+                "        areaEl.appendChild(cf.el); areaEl.appendChild(vuColEl);" +
                 "        btnRef.onclick = function(){ var nextMute = !st.muted[chKey]; st.muted[chKey] = nextMute; btnRef.textContent = nextMute ? 'MUTE' : 'ON'; btnRef.style.background = nextMute ? '#dc2626' : '#16a34a'; applyAudioParams(); };" +
-                "      })(name, cDbTxt, cBtn, faderArea);" +
-                "      var meterBg = document.createElement('div'); meterBg.style.cssText = 'width:100%;height:6px;background:#090c10;border:1px solid #263040;border-radius:2px;overflow:hidden;margin-bottom:5px;';" +
-                "      var meterFill = document.createElement('div'); meterFill.style.cssText = 'height:100%;width:10%;background:#22c55e;';" +
-                "      meterBg.appendChild(meterFill); cBox.appendChild(hdr); cBox.appendChild(cDbTxt); cBox.appendChild(faderArea); cBox.appendChild(meterBg); cBox.appendChild(cBtn); chRow.appendChild(cBox);" +
-                "      chEls[name] = { fill: meterFill, clip: cClip };" +
+                "      })(name, cDbTxt, cBtn, faderArea, chVu.el);" +
+                "      cBox.appendChild(hdr); cBox.appendChild(cDbTxt); cBox.appendChild(faderArea); cBox.appendChild(cBtn); chRow.appendChild(cBox);" +
+                "      chEls[name] = { segs: chVu.segs, clip: cClip };" +
                 "    }" +
                 "    drawer.appendChild(chRow);" +
 
@@ -401,10 +411,9 @@ public class MainActivity extends AppCompatActivity {
                 "        var dbLbl = document.createElement('div'); dbLbl.textContent = (st.eq32Db[idx] || 0).toFixed(0); dbLbl.style.cssText = 'font-size:8px;color:#f5b041;margin-bottom:3px;';" +
                 "        var ctrlRow = document.createElement('div'); ctrlRow.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:3px;height:74px;';" +
                 "        var cfBand = createVerticalFader({ min:-12, max:12, step:0.5, length:74, knobH:14, knobW:18, value:st.eq32Db[idx] || 0, onChange:function(v){ st.eq32Db[idx] = v; dbLbl.textContent = (v > 0 ? '+' : '') + v.toFixed(0); applyAudioParams(); } });" +
-                "        var vuCol = document.createElement('div'); vuCol.style.cssText = 'display:flex;flex-direction:column-reverse;gap:1.5px;width:6px;height:68px;background:#080b10;padding:1.5px;border-radius:2px;border:1px solid #1e2633;';" +
-                "        var chSegs = []; for (var s = 0; s < 10; s++) { var led = document.createElement('div'); led.style.cssText = 'flex:1;width:100%;border-radius:1px;background:#141a23;'; vuCol.appendChild(led); chSegs.push(led); }" +
-                "        ctrlRow.appendChild(cfBand.el); ctrlRow.appendChild(vuCol); bandCard.appendChild(hzTxt); bandCard.appendChild(dbLbl); bandCard.appendChild(ctrlRow); eqScroll.appendChild(bandCard);" +
-                "        eqSetters.push(cfBand.setValue); eqLabels.push(dbLbl); eqVuCols.push(chSegs);" +
+                "        var chVu = makeVertVuCol(10, 68, 6);" +
+                "        ctrlRow.appendChild(cfBand.el); ctrlRow.appendChild(chVu.el); bandCard.appendChild(hzTxt); bandCard.appendChild(dbLbl); bandCard.appendChild(ctrlRow); eqScroll.appendChild(bandCard);" +
+                "        eqSetters.push(cfBand.setValue); eqLabels.push(dbLbl); eqVuCols.push(chVu.segs);" +
                 "      })(b);" +
                 "    }" +
                 "    var flatBtn = document.createElement('button'); flatBtn.type = 'button'; flatBtn.textContent = 'FLAT 32'; flatBtn.style.cssText = 'background:#263040;color:#f3f4f6;border:none;border-radius:3px;padding:2px 6px;font-size:9px;font-weight:bold;';" +
@@ -422,16 +431,22 @@ public class MainActivity extends AppCompatActivity {
                 "        var gScale = softGainToLin(st.gainDb);" +
                 "        var masterScale = softGainToLin(st.masterDb) * dbToLin(st.masterEqLrDb * 0.5) * (0.65 + 0.35 * gScale);" +
                 "        var masterSig = (readSignal(0) * 0.3 + readSignal(1) * 0.35 + readSignal(2) * 0.35);" +
+                "        var gainPct = masterSig * gScale * 68;" +
                 "        var masterPct = masterSig * masterScale * 68;" +
-                "        setMeter(mMeterFill, mClip, masterPct);" +
+                "        updateVertVu(gVu.segs, gainPct);" +
+                "        updateVertVu(mVu.segs, masterPct);" +
+                "        setClipBadge(mClip, masterPct);" +
                 "        updateVertVu(vuL.segs, masterPct * (0.96 + 0.05 * Math.sin(Date.now() / 110)));" +
                 "        updateVertVu(vuR.segs, masterPct * (0.96 + 0.05 * Math.cos(Date.now() / 125)));" +
                 "        var weights = [1.0, 0.95, 0.92, 0.88];" +
                 "        for (var j = 0; j < chs.length; j++) {" +
                 "          var kName = chs[j], ref = chEls[kName];" +
                 "          if (!ref) continue;" +
-                "          if (st.muted[kName]) { setMeter(ref.fill, ref.clip, 0); }" +
-                "          else { setMeter(ref.fill, ref.clip, readSignal(j) * masterScale * dbToLin(st.chDb[kName] || 0) * weights[j] * 68); }" +
+                "          if (st.muted[kName]) { updateVertVu(ref.segs, 0); setClipBadge(ref.clip, 0); }" +
+                "          else {" +
+                "            var chPct = readSignal(j) * masterScale * dbToLin(st.chDb[kName] || 0) * weights[j] * 68;" +
+                "            updateVertVu(ref.segs, chPct); setClipBadge(ref.clip, chPct);" +
+                "          }" +
                 "        }" +
                 "        for (var e = 0; e < eqVuCols.length; e++) {" +
                 "          updateVertVu(eqVuCols[e], readEq32Signal(e) * masterScale * dbToLin(st.eq32Db[e] || 0) * 66);" +
