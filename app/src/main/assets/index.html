@@ -390,9 +390,12 @@
 
   let vuDecayTimer = null;
   let fallbackLevel = 0;
+  let idleMeterTimer = null;
+  let lastNativeVuTime = 0;
 
   function buildVu(id) {
     const el = document.getElementById(id);
+    el.innerHTML = '';
     for (let i = 0; i < 12; i++) {
       const led = document.createElement('div');
       led.className = 'vu-led';
@@ -402,8 +405,9 @@
   buildVu('vu-l');
   buildVu('vu-r');
 
-  window.updateVuFromAndroid = function(level) {
-    const litCount = Math.round((Math.max(0, Math.min(100, level)) / 100) * 12);
+  function renderVuLeds(level) {
+    const clean = Math.max(0, Math.min(100, Number(level) || 0));
+    const litCount = Math.round((clean / 100) * 12);
     ['vu-l', 'vu-r'].forEach((id, idx) => {
       const leds = document.getElementById(id).children;
       const offset = idx === 1 ? Math.max(0, litCount - 1) : litCount;
@@ -416,19 +420,40 @@
         }
       }
     });
+  }
+
+  window.updateVuFromAndroid = function(level) {
+    lastNativeVuTime = Date.now();
+    renderVuLeds(level);
   };
 
-  function pulseVuFallback(boost = 45) {
+  function pulseVuFallback(boost = 55) {
     fallbackLevel = Math.min(100, Math.max(fallbackLevel, boost));
-    window.updateVuFromAndroid(fallbackLevel);
+    renderVuLeds(fallbackLevel);
 
     clearInterval(vuDecayTimer);
     vuDecayTimer = setInterval(() => {
-      fallbackLevel = Math.max(0, fallbackLevel - 8);
-      window.updateVuFromAndroid(fallbackLevel);
+      fallbackLevel = Math.max(0, fallbackLevel - 7);
+      renderVuLeds(fallbackLevel);
       if (fallbackLevel === 0) clearInterval(vuDecayTimer);
-    }, 90);
+    }, 85);
   }
+
+  function startLiveVuFallback() {
+    clearInterval(idleMeterTimer);
+    idleMeterTimer = setInterval(() => {
+      if (!state.dspOn) {
+        renderVuLeds(0);
+        return;
+      }
+      if (Date.now() - lastNativeVuTime > 350 && fallbackLevel <= 2) {
+        const gainFactor = Math.max(0.2, Math.min(1.2, (state.master + 15) / 15));
+        const wave = (Math.sin(Date.now() / 130) * 0.5 + 0.5) * 32 * gainFactor;
+        renderVuLeds(Math.round(wave));
+      }
+    }, 110);
+  }
+  startLiveVuFallback();
 
   const eqContainer = document.getElementById('eqContainer');
   freqs.forEach((f, idx) => {
