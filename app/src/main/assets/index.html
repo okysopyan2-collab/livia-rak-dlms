@@ -249,20 +249,23 @@
     margin-top: 2px;
   }
 
-  /* CONSOLE STRIP ROW */
-  .console-strips-scroll {
+  /* CONSOLE STRIP ROW — LANGSUNG HORIZONTAL SEJAJAR */
+  .console-strips-row {
     display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
     overflow-x: auto;
-    gap: 5px;
+    -webkit-overflow-scrolling: touch;
+    gap: 4px;
     padding-bottom: 4px;
   }
   .strip-ch {
-    min-width: 64px;
-    flex: 1;
+    flex: 0 0 58px;
+    min-width: 58px;
     background: #0e131c;
     border: 1px solid #243044;
     border-radius: 5px;
-    padding: 5px 3px;
+    padding: 5px 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -280,7 +283,7 @@
     border-radius: 3px;
     font-size: 8px;
     font-weight: 800;
-    padding: 3px 2px;
+    padding: 3px 1px;
     margin-bottom: 3px;
     cursor: pointer;
     background: #1a2332;
@@ -301,22 +304,23 @@
     color: #94a3b8;
   }
   .sch-name {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 800;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
     margin: 2px 0 4px;
     white-space: nowrap;
   }
   .sch-fader-wrap {
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     height: 132px;
   }
   .sch-track {
     position: relative;
-    width: 26px;
+    width: 24px;
     height: 124px;
     background: #06080c;
     border: 1px solid #263246;
@@ -370,11 +374,12 @@
   .mini-vu-led.on-y { background: #eab308; }
   .mini-vu-led.on-r { background: #ef4444; }
   .sch-val {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 800;
     color: #38bdf8;
     margin-top: 5px;
     text-align: center;
+    white-space: nowrap;
   }
 
   /* SHARED FADER & VU STYLES FOR OTHER TABS */
@@ -620,6 +625,7 @@
   .ch-bank-badge-r { color: #f59e0b; }
   .stereo-band-strip {
     display: flex;
+    flex-direction: row;
     overflow-x: auto;
     gap: 4px;
     padding-bottom: 4px;
@@ -758,8 +764,8 @@
       </div>
     </div>
 
-    <!-- CHANNEL STRIPS: GAIN, LOW, MID, HIGH, BASS, L VOL, R VOL, MAIN -->
-    <div class="console-strips-scroll" id="consoleStripsRow"></div>
+    <!-- CHANNEL STRIPS HORIZONTAL: GAIN, LOW, MID, HIGH, BASS, L VOL, R VOL, MAIN -->
+    <div class="console-strips-row" id="consoleStripsRow"></div>
   </div>
 </div>
 
@@ -948,7 +954,6 @@
       }
     });
 
-    // Mini VU bars in console strips
     consoleStrips.forEach((s, idx) => {
       const box = document.getElementById('mini-vu-' + idx);
       if (!box) return;
@@ -965,7 +970,6 @@
       }
     });
 
-    // Analog VU needles (-45deg to +45deg)
     const angleL = -45 + (currentVuLevel / 100) * 90;
     const angleR = -45 + (Math.max(0, currentVuLevel - 4) / 100) * 90;
     const nL = document.getElementById('needleL');
@@ -973,7 +977,6 @@
     if (nL) nL.style.transform = `translateX(-50%) rotate(${angleL.toFixed(1)}deg)`;
     if (nR) nR.style.transform = `translateX(-50%) rotate(${angleR.toFixed(1)}deg)`;
 
-    // Horizontal RMS & PEAK bars
     const rmsLit = Math.round((currentVuLevel / 100) * 20);
     const peakLit = Math.round((peakHoldLevel / 100) * 20);
     [['rmsBar', rmsLit], ['peakBar', peakLit]].forEach(([barId, count]) => {
