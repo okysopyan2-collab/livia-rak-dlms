@@ -389,9 +389,8 @@
   const eqValues = new Array(31).fill(0);
 
   let currentVuLevel = 0;
-  let vuDecayTimer = null;
-  let silenceCheckTimer = null;
-  let lastSignalTime = 0;
+  let lastNativeSignalTime = 0;
+  let lastTouchTime = 0;
 
   function buildVu(id) {
     const el = document.getElementById(id);
@@ -422,51 +421,46 @@
     });
   }
 
-  function startDecayToZero() {
-    clearInterval(vuDecayTimer);
-    vuDecayTimer = setInterval(() => {
-      if (currentVuLevel <= 0) {
-        currentVuLevel = 0;
-        renderVuLeds(0);
-        clearInterval(vuDecayTimer);
-        return;
-      }
-      renderVuLeds(currentVuLevel - 10);
-    }, 75);
+  // Dipanggil dari MainActivity.java saat Visualizer menangkap gelombang suara
+  window.updateVuFromAndroid = function(level) {
+    if (!state.dspOn) return;
+    const clean = Math.max(0, Math.min(100, Number(level) || 0));
+    if (clean > 2) {
+      lastNativeSignalTime = Date.now();
+      renderVuLeds(clean);
+    }
+  };
+
+  function pulseVuOnTouch(boost = 45) {
+    if (!state.dspOn) return;
+    lastTouchTime = Date.now();
+    renderVuLeds(Math.max(currentVuLevel, boost));
   }
 
-  // Dipanggil dari MainActivity.java saat ada data gelombang audio
-  window.updateVuFromAndroid = function(level) {
+  // Loop meter: pakai data asli Visualizer jika aktif, atau gerak saat disentuh, dan turun ke 0 saat diam
+  setInterval(() => {
     if (!state.dspOn) {
       renderVuLeds(0);
       return;
     }
-    const clean = Math.max(0, Math.min(100, Number(level) || 0));
-    if (clean <= 3) {
-      renderVuLeds(0);
+    const now = Date.now();
+    const hasNative = (now - lastNativeSignalTime) < 250;
+    const hasTouch = (now - lastTouchTime) < 280;
+
+    if (hasNative) {
+      // Sudah digerakkan langsung oleh updateVuFromAndroid
       return;
     }
-    lastSignalTime = Date.now();
-    renderVuLeds(clean);
-    startDecayToZero();
-  };
-
-  // Denyut singkat hanya saat pengguna menggeser fader atau menekan preset
-  function pulseVuOnTouch(boost = 35) {
-    if (!state.dspOn) return;
-    lastSignalTime = Date.now();
-    renderVuLeds(Math.max(currentVuLevel, boost));
-    startDecayToZero();
-  }
-
-  // Jika tidak ada sinyal masuk selama >260ms (misalnya lagu di-pause/mati), matikan LED ke 0
-  silenceCheckTimer = setInterval(() => {
-    if (!state.dspOn || Date.now() - lastSignalTime > 260) {
-      if (currentVuLevel > 0) {
-        renderVuLeds(0);
-      }
+    if (hasTouch) {
+      // Turunkan perlahan setelah jari dilepas
+      renderVuLeds(Math.max(0, currentVuLevel - 9));
+      return;
     }
-  }, 120);
+    // Tidak ada sinyal audio maupun sentuhan -> langsung turun ke 0 (lagu mati)
+    if (currentVuLevel > 0) {
+      renderVuLeds(Math.max(0, currentVuLevel - 15));
+    }
+  }, 85);
 
   const eqContainer = document.getElementById('eqContainer');
   freqs.forEach((f, idx) => {
@@ -519,7 +513,7 @@
         eqValues[5] = val;
         updateEqBand(5, val);
       }
-      pulseVuOnTouch(35);
+      pulseVuOnTouch(45);
       syncAndroid();
     };
 
@@ -551,7 +545,7 @@
       ratio = Math.max(0, Math.min(1, ratio));
       const val = -12 + ratio * 24;
       updateEqBand(idx, val);
-      pulseVuOnTouch(35);
+      pulseVuOnTouch(45);
     };
     track.addEventListener('touchmove', e => {
       e.preventDefault();
@@ -607,7 +601,7 @@
     }
     updateFaderVisual('lo', state.lo, 0, 100);
     updateFaderVisual('proc', state.proc, 0, 100);
-    pulseVuOnTouch(45);
+    pulseVuOnTouch(55);
     syncAndroid();
   }
 
