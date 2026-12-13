@@ -64,6 +64,35 @@
   .btn-yt {
     background: #e11d48;
   }
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .tab-btn {
+    background: #131822;
+    border: 1px solid #2b3548;
+    color: #94a3b8;
+    padding: 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: linear-gradient(180deg, #253044, #171f2e);
+    border-color: #f59e0b;
+    color: #ffae00;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+  }
+  .tab-panel {
+    display: none;
+  }
+  .tab-panel.active {
+    display: block;
+  }
   .rack-unit {
     background: linear-gradient(180deg, #171c26, #0f131a);
     border: 1px solid #2b3446;
@@ -93,6 +122,11 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
   }
+  .dlms-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
   .channel-strip {
     background: #11151d;
     border: 1px solid #262f40;
@@ -102,10 +136,19 @@
     flex-direction: column;
     align-items: center;
   }
+  .channel-strip.muted {
+    opacity: 0.48;
+    border-color: #dc2626;
+  }
   .ch-name {
     font-size: 10px;
     font-weight: 800;
     color: #cbd5e1;
+  }
+  .ch-sub {
+    font-size: 8px;
+    color: #94a3b8;
+    margin-top: 1px;
   }
   .ch-val {
     font-size: 10px;
@@ -118,13 +161,13 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 135px;
+    height: 122px;
     width: 100%;
   }
   .fader-track {
     position: relative;
     width: 34px;
-    height: 126px;
+    height: 114px;
     background: #07090d;
     border: 1px solid #283142;
     border-radius: 4px;
@@ -144,7 +187,7 @@
     position: absolute;
     left: 2px;
     right: 2px;
-    height: 22px;
+    height: 20px;
     background: linear-gradient(180deg, #94a3b8, #475569 48%, #1e293b 52%, #64748b);
     border: 1px solid #cbd5e1;
     border-radius: 3px;
@@ -166,17 +209,60 @@
     display: flex;
     flex-direction: column-reverse;
     gap: 2px;
-    height: 120px;
+    height: 110px;
   }
   .vu-led {
     width: 6px;
-    height: 8px;
+    height: 7px;
     background: #1e293b;
     border-radius: 1px;
   }
   .vu-led.on-green { background: #22c55e; box-shadow: 0 0 4px #22c55e; }
   .vu-led.on-yellow { background: #eab308; box-shadow: 0 0 4px #eab308; }
   .vu-led.on-red { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+  .way-meta {
+    width: 100%;
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .way-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    color: #94a3b8;
+    background: #0b0e14;
+    border: 1px solid #1e2636;
+    border-radius: 3px;
+    padding: 3px 4px;
+  }
+  .way-row span:last-child {
+    color: #facc15;
+    font-weight: 700;
+  }
+  .way-btns {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .mini-btn {
+    flex: 1;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #e2e8f0;
+    border-radius: 3px;
+    padding: 4px 2px;
+    font-size: 9px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .mini-btn.mute-on {
+    background: #991b1b;
+    border-color: #ef4444;
+    color: #fff;
+  }
   .eq-scroll {
     display: flex;
     overflow-x: auto;
@@ -245,6 +331,7 @@
     font-size: 10px;
     border-radius: 4px;
     font-weight: 700;
+    cursor: pointer;
   }
 </style>
 </head>
@@ -261,113 +348,141 @@
   </div>
 </div>
 
-<!-- MASTER & CONSOLE MIXER -->
-<div class="rack-unit">
-  <div class="unit-label">
-    <span>MASTER CONSOLE MIXER & DYNAMICS</span>
-    <span>BY OMBRO JOWO</span>
+<!-- NAVIGASI TAB -->
+<div class="tab-bar">
+  <button class="tab-btn active" id="tabBtnMixer" onclick="switchTab('mixer')">CONSOLE MIXER & EQ</button>
+  <button class="tab-btn" id="tabBtnDlms" onclick="switchTab('dlms')">DLMS 5WAY + SUB</button>
+</div>
+
+<!-- TAB 1: CONSOLE MIXER & EQ -->
+<div class="tab-panel active" id="panel-mixer">
+  <!-- MASTER & CONSOLE MIXER -->
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>MASTER CONSOLE MIXER & DYNAMICS</span>
+      <span>BY OMBRO JOWO</span>
+    </div>
+    <div class="console-grid">
+      <div class="channel-strip">
+        <div class="ch-name">IN GAIN</div>
+        <div class="ch-val" id="val-gain">-2.0 dB</div>
+        <div class="fader-area">
+          <div class="fader-track" data-id="gain" data-min="-24" data-max="6" data-val="-2">
+            <div class="fader-slot"></div>
+            <div class="fader-cap" id="cap-gain"></div>
+          </div>
+          <div class="vu-meter" id="vu-l"></div>
+        </div>
+      </div>
+
+      <div class="channel-strip">
+        <div class="ch-name">MASTER</div>
+        <div class="ch-val" id="val-master">0.0 dB</div>
+        <div class="fader-area">
+          <div class="fader-track" data-id="master" data-min="-30" data-max="3" data-val="0">
+            <div class="fader-slot"></div>
+            <div class="fader-cap" id="cap-master"></div>
+          </div>
+          <div class="vu-meter" id="vu-r"></div>
+        </div>
+      </div>
+
+      <div class="channel-strip">
+        <div class="ch-name">LIMITER</div>
+        <div class="ch-val" id="val-lim">-3.0 dB</div>
+        <div class="fader-area">
+          <div class="fader-track" data-id="lim" data-min="-12" data-max="0" data-val="-3">
+            <div class="fader-slot"></div>
+            <div class="fader-cap" id="cap-lim"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="channel-strip">
+        <div class="ch-name">SUB 63Hz</div>
+        <div class="ch-val" id="val-sub">0.0 dB</div>
+        <div class="fader-area">
+          <div class="fader-track" data-id="sub" data-min="-12" data-max="12" data-val="0">
+            <div class="fader-slot"></div>
+            <div class="fader-cap" id="cap-sub"></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="console-grid">
-    <!-- INPUT GAIN -->
-    <div class="channel-strip">
-      <div class="ch-name">IN GAIN</div>
-      <div class="ch-val" id="val-gain">-2.0 dB</div>
-      <div class="fader-area">
-        <div class="fader-track" data-id="gain" data-min="-24" data-max="6" data-val="-2">
-          <div class="fader-slot"></div>
-          <div class="fader-cap" id="cap-gain"></div>
-        </div>
-        <div class="vu-meter" id="vu-l"></div>
-      </div>
-    </div>
 
-    <!-- MASTER OUT -->
-    <div class="channel-strip">
-      <div class="ch-name">MASTER</div>
-      <div class="ch-val" id="val-master">0.0 dB</div>
-      <div class="fader-area">
-        <div class="fader-track" data-id="master" data-min="-30" data-max="3" data-val="0">
-          <div class="fader-slot"></div>
-          <div class="fader-cap" id="cap-master"></div>
+  <!-- BBE SONIC MAXIMIZER -->
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>BBE SONIC MAXIMIZER</span>
+      <span style="color:#22c55e;">CLARITY & PUNCH</span>
+    </div>
+    <div class="bbe-grid">
+      <div class="channel-strip">
+        <div class="ch-name">LO CONTOUR</div>
+        <div class="ch-val" id="val-lo">20%</div>
+        <div class="fader-area">
+          <div class="fader-track" data-id="lo" data-min="0" data-max="100" data-val="20">
+            <div class="fader-slot"></div>
+            <div class="fader-cap" id="cap-lo"></div>
+          </div>
         </div>
-        <div class="vu-meter" id="vu-r"></div>
+      </div>
+      <div class="channel-strip">
+        <div class="ch-name">PROCESS</div>
+        <div class="ch-val" id="val-proc">25%</div>
+        <div class="fader-area">
+          <div class="fader-track" data-id="proc" data-min="0" data-max="100" data-val="25">
+            <div class="fader-slot"></div>
+            <div class="fader-cap" id="cap-proc"></div>
+          </div>
+        </div>
       </div>
     </div>
+  </div>
 
-    <!-- LIMITER -->
-    <div class="channel-strip">
-      <div class="ch-name">LIMITER</div>
-      <div class="ch-val" id="val-lim">-3.0 dB</div>
-      <div class="fader-area">
-        <div class="fader-track" data-id="lim" data-min="-12" data-max="0" data-val="-3">
-          <div class="fader-slot"></div>
-          <div class="fader-cap" id="cap-lim"></div>
-        </div>
-      </div>
+  <!-- PRESET CEPAT -->
+  <div class="rack-unit">
+    <div class="unit-label"><span>PRESET KARAKTER SUARA</span></div>
+    <div class="preset-bar">
+      <button class="btn-preset" onclick="applyPreset('flat')">FLAT</button>
+      <button class="btn-preset" onclick="applyPreset('vokal')">VOKAL TEBAL & JERNIH</button>
+      <button class="btn-preset" onclick="applyPreset('dangdut')">LIVE SOUND / DANGDUT</button>
+      <button class="btn-preset" onclick="applyPreset('horeg')">SUB HOREG CLEAN</button>
     </div>
+  </div>
 
-    <!-- SUB BASS -->
-    <div class="channel-strip">
-      <div class="ch-name">SUB 63Hz</div>
-      <div class="ch-val" id="val-sub">0.0 dB</div>
-      <div class="fader-area">
-        <div class="fader-track" data-id="sub" data-min="-12" data-max="12" data-val="0">
-          <div class="fader-slot"></div>
-          <div class="fader-cap" id="cap-sub"></div>
-        </div>
-      </div>
+  <!-- 31-BAND GRAPHIC EQ -->
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>31-BAND GRAPHIC EQUALIZER (GESER KIRI / KANAN)</span>
+      <span>±12 dB</span>
     </div>
+    <div class="eq-scroll" id="eqContainer"></div>
   </div>
 </div>
 
-<!-- BBE SONIC MAXIMIZER -->
-<div class="rack-unit">
-  <div class="unit-label">
-    <span>BBE SONIC MAXIMIZER</span>
-    <span style="color:#22c55e;">CLARITY & PUNCH</span>
-  </div>
-  <div class="bbe-grid">
-    <div class="channel-strip">
-      <div class="ch-name">LO CONTOUR</div>
-      <div class="ch-val" id="val-lo">20%</div>
-      <div class="fader-area">
-        <div class="fader-track" data-id="lo" data-min="0" data-max="100" data-val="20">
-          <div class="fader-slot"></div>
-          <div class="fader-cap" id="cap-lo"></div>
-        </div>
-      </div>
+<!-- TAB 2: DLMS 5WAY + SUB -->
+<div class="tab-panel" id="panel-dlms">
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>DLMS 5-WAY + SUB CROSSOVER & ALIGNMENT</span>
+      <span>6 PATH</span>
     </div>
-    <div class="channel-strip">
-      <div class="ch-name">PROCESS</div>
-      <div class="ch-val" id="val-proc">25%</div>
-      <div class="fader-area">
-        <div class="fader-track" data-id="proc" data-min="0" data-max="100" data-val="25">
-          <div class="fader-slot"></div>
-          <div class="fader-cap" id="cap-proc"></div>
-        </div>
-      </div>
+    <div class="preset-bar">
+      <button class="btn-preset" onclick="applyDlmsPreset('balanced')">BALANCED 5-WAY</button>
+      <button class="btn-preset" onclick="applyDlmsPreset('festival')">FESTIVAL SUB + CLARITY</button>
+      <button class="btn-preset" onclick="applyDlmsPreset('reset')">RESET WAYS</button>
     </div>
   </div>
-</div>
 
-<!-- PRESET CEPAT -->
-<div class="rack-unit">
-  <div class="unit-label"><span>PRESET KARAKTER SUARA</span></div>
-  <div class="preset-bar">
-    <button class="btn-preset" onclick="applyPreset('flat')">FLAT</button>
-    <button class="btn-preset" onclick="applyPreset('vokal')">VOKAL TEBAL & JERNIH</button>
-    <button class="btn-preset" onclick="applyPreset('dangdut')">LIVE SOUND / DANGDUT</button>
-    <button class="btn-preset" onclick="applyPreset('horeg')">SUB HOREG CLEAN</button>
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>OUTPUT PATH FADER (GAIN, X-OVER & DELAY)</span>
+      <span>dB / Hz / ms</span>
+    </div>
+    <div class="dlms-grid" id="dlmsGrid"></div>
   </div>
-</div>
-
-<!-- 31-BAND GRAPHIC EQ -->
-<div class="rack-unit">
-  <div class="unit-label">
-    <span>31-BAND GRAPHIC EQUALIZER (GESER KIRI / KANAN)</span>
-    <span>±12 dB</span>
-  </div>
-  <div class="eq-scroll" id="eqContainer"></div>
 </div>
 
 <script>
@@ -388,9 +503,26 @@
   ];
   const eqValues = new Array(31).fill(0);
 
+  const dlmsWays = [
+    { id: 'way_sub',  name: 'SUB',      xover: '20-63Hz',    bands: [0,1,2,3,4,5],          gain: 1.5, delay: 0.0, mute: false },
+    { id: 'way_low',  name: 'LOW',      xover: '80-160Hz',   bands: [6,7,8,9],              gain: 0.0, delay: 1.2, mute: false },
+    { id: 'way_lmid', name: 'LOW-MID',  xover: '200-630Hz',  bands: [10,11,12,13,14,15],    gain: 0.0, delay: 0.8, mute: false },
+    { id: 'way_mid',  name: 'MID',      xover: '800-2.5kHz', bands: [16,17,18,19,20,21],    gain: 0.5, delay: 0.4, mute: false },
+    { id: 'way_hmid', name: 'HIGH-MID', xover: '3.15-8kHz',  bands: [22,23,24,25,26,27],    gain: 0.5, delay: 0.2, mute: false },
+    { id: 'way_high', name: 'HIGH',     xover: '10-20kHz',   bands: [28,29,30],             gain: 0.0, delay: 0.0, mute: false }
+  ];
+
   let currentVuLevel = 0;
   let lastNativeSignalTime = 0;
   let lastTouchTime = 0;
+
+  function switchTab(tab) {
+    const isMixer = tab === 'mixer';
+    document.getElementById('tabBtnMixer').classList.toggle('active', isMixer);
+    document.getElementById('tabBtnDlms').classList.toggle('active', !isMixer);
+    document.getElementById('panel-mixer').classList.toggle('active', isMixer);
+    document.getElementById('panel-dlms').classList.toggle('active', !isMixer);
+  }
 
   function buildVu(id) {
     const el = document.getElementById(id);
@@ -421,7 +553,6 @@
     });
   }
 
-  // Dipanggil dari MainActivity.java saat Visualizer menangkap gelombang suara
   window.updateVuFromAndroid = function(level) {
     if (!state.dspOn) return;
     const clean = Math.max(0, Math.min(100, Number(level) || 0));
@@ -437,26 +568,17 @@
     renderVuLeds(Math.max(currentVuLevel, boost));
   }
 
-  // Loop meter: pakai data asli Visualizer jika aktif, atau gerak saat disentuh, dan turun ke 0 saat diam
   setInterval(() => {
     if (!state.dspOn) {
       renderVuLeds(0);
       return;
     }
     const now = Date.now();
-    const hasNative = (now - lastNativeSignalTime) < 250;
-    const hasTouch = (now - lastTouchTime) < 280;
-
-    if (hasNative) {
-      // Sudah digerakkan langsung oleh updateVuFromAndroid
-      return;
-    }
-    if (hasTouch) {
-      // Turunkan perlahan setelah jari dilepas
+    if ((now - lastNativeSignalTime) < 250) return;
+    if ((now - lastTouchTime) < 280) {
       renderVuLeds(Math.max(0, currentVuLevel - 9));
       return;
     }
-    // Tidak ada sinyal audio maupun sentuhan -> langsung turun ke 0 (lagu mati)
     if (currentVuLevel > 0) {
       renderVuLeds(Math.max(0, currentVuLevel - 15));
     }
@@ -496,7 +618,139 @@
     window.AndroidDSP.setLimiter(true, state.lim);
   }
 
-  document.querySelectorAll('.fader-track').forEach(track => {
+  function updateEqBand(idx, val, pushNative = true) {
+    eqValues[idx] = val;
+    const pct = ((val + 12) / 24) * 100;
+    const topPct = 90 - (pct * 0.8);
+    const cap = document.getElementById('eq-cap-' + idx);
+    const lbl = document.getElementById('eq-val-' + idx);
+    if (cap) cap.style.top = topPct + '%';
+    if (lbl) lbl.textContent = (val > 0 ? '+' : '') + val.toFixed(1);
+    if (pushNative && window.AndroidDSP) {
+      window.AndroidDSP.setEqBand(idx, val);
+    }
+  }
+
+  function applyWayToEq(way) {
+    const targetGain = way.mute ? -12 : way.gain;
+    way.bands.forEach(bIdx => {
+      updateEqBand(bIdx, targetGain, true);
+    });
+  }
+
+  function buildDlmsWays() {
+    const grid = document.getElementById('dlmsGrid');
+    grid.innerHTML = '';
+
+    dlmsWays.forEach((way, wIdx) => {
+      const card = document.createElement('div');
+      card.className = 'channel-strip';
+      card.id = 'card-' + way.id;
+      card.innerHTML = `
+        <div class="ch-name">${way.name}</div>
+        <div class="ch-sub">${way.xover}</div>
+        <div class="ch-val" id="dlms-gain-lbl-${wIdx}">${way.gain > 0 ? '+' : ''}${way.gain.toFixed(1)} dB</div>
+        <div class="fader-area">
+          <div class="fader-track" id="dlms-track-${wIdx}" data-min="-12" data-max="12">
+            <div class="fader-slot"></div>
+            <div class="fader-cap" id="dlms-cap-${wIdx}"></div>
+          </div>
+        </div>
+        <div class="way-meta">
+          <div class="way-row">
+            <span>DLY</span>
+            <span id="dlms-dly-lbl-${wIdx}">${way.delay.toFixed(1)} ms</span>
+          </div>
+          <div class="way-btns">
+            <button class="mini-btn" id="dlms-mute-${wIdx}" onclick="toggleWayMute(${wIdx})">MUTE</button>
+            <button class="mini-btn" onclick="stepWayDelay(${wIdx})">+DLY</button>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+
+      const track = document.getElementById('dlms-track-' + wIdx);
+      const moveWay = (clientY) => {
+        const rect = track.getBoundingClientRect();
+        let ratio = 1 - ((clientY - rect.top) / rect.height);
+        ratio = Math.max(0, Math.min(1, ratio));
+        way.gain = -12 + ratio * 24;
+        renderWayVisual(wIdx);
+        applyWayToEq(way);
+        pulseVuOnTouch(40);
+      };
+
+      track.addEventListener('touchmove', e => {
+        e.preventDefault();
+        moveWay(e.touches[0].clientY);
+      }, { passive: false });
+      track.addEventListener('touchstart', e => {
+        moveWay(e.touches[0].clientY);
+      }, { passive: true });
+
+      renderWayVisual(wIdx);
+      applyWayToEq(way);
+    });
+  }
+
+  function renderWayVisual(wIdx) {
+    const way = dlmsWays[wIdx];
+    const pct = ((way.gain + 12) / 24) * 100;
+    const topPct = 90 - (pct * 0.8);
+    const cap = document.getElementById('dlms-cap-' + wIdx);
+    const glbl = document.getElementById('dlms-gain-lbl-' + wIdx);
+    const dlbl = document.getElementById('dlms-dly-lbl-' + wIdx);
+    const mbtn = document.getElementById('dlms-mute-' + wIdx);
+    const card = document.getElementById('card-' + way.id);
+
+    if (cap) cap.style.top = topPct + '%';
+    if (glbl) glbl.textContent = (way.gain > 0 ? '+' : '') + way.gain.toFixed(1) + ' dB';
+    if (dlbl) dlbl.textContent = way.delay.toFixed(1) + ' ms';
+    if (mbtn) mbtn.classList.toggle('mute-on', way.mute);
+    if (card) card.classList.toggle('muted', way.mute);
+  }
+
+  function toggleWayMute(wIdx) {
+    const way = dlmsWays[wIdx];
+    way.mute = !way.mute;
+    renderWayVisual(wIdx);
+    applyWayToEq(way);
+    pulseVuOnTouch(35);
+  }
+
+  function stepWayDelay(wIdx) {
+    const way = dlmsWays[wIdx];
+    way.delay = Number(((way.delay + 0.5) % 10.5).toFixed(1));
+    renderWayVisual(wIdx);
+    pulseVuOnTouch(30);
+  }
+
+  function applyDlmsPreset(mode) {
+    if (mode === 'festival') {
+      dlmsWays[0].gain = 4.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
+      dlmsWays[1].gain = 2.0; dlmsWays[1].delay = 1.5; dlmsWays[1].mute = false;
+      dlmsWays[2].gain = -1.0; dlmsWays[2].delay = 1.0; dlmsWays[2].mute = false;
+      dlmsWays[3].gain = 1.5; dlmsWays[3].delay = 0.5; dlmsWays[3].mute = false;
+      dlmsWays[4].gain = 2.5; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
+      dlmsWays[5].gain = 3.0; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
+    } else if (mode === 'reset') {
+      dlmsWays.forEach(w => { w.gain = 0; w.delay = 0; w.mute = false; });
+    } else {
+      dlmsWays[0].gain = 1.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
+      dlmsWays[1].gain = 0.0; dlmsWays[1].delay = 1.2; dlmsWays[1].mute = false;
+      dlmsWays[2].gain = 0.0; dlmsWays[2].delay = 0.8; dlmsWays[2].mute = false;
+      dlmsWays[3].gain = 0.5; dlmsWays[3].delay = 0.4; dlmsWays[3].mute = false;
+      dlmsWays[4].gain = 0.5; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
+      dlmsWays[5].gain = 0.0; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
+    }
+    dlmsWays.forEach((w, idx) => {
+      renderWayVisual(idx);
+      applyWayToEq(w);
+    });
+    pulseVuOnTouch(50);
+  }
+
+  document.querySelectorAll('.fader-track[data-id]').forEach(track => {
     const id = track.dataset.id;
     const min = parseFloat(track.dataset.min);
     const max = parseFloat(track.dataset.max);
@@ -525,17 +779,6 @@
       handleMove(e.touches[0].clientY);
     }, { passive: true });
   });
-
-  function updateEqBand(idx, val) {
-    eqValues[idx] = val;
-    const pct = ((val + 12) / 24) * 100;
-    const topPct = 90 - (pct * 0.8);
-    document.getElementById('eq-cap-' + idx).style.top = topPct + '%';
-    document.getElementById('eq-val-' + idx).textContent = (val > 0 ? '+' : '') + val.toFixed(1);
-    if (window.AndroidDSP) {
-      window.AndroidDSP.setEqBand(idx, val);
-    }
-  }
 
   document.querySelectorAll('.eq-track').forEach(track => {
     const idx = parseInt(track.dataset.eq);
@@ -609,6 +852,7 @@
     if (window.AndroidDSP) window.AndroidDSP.openExternalYouTube();
   }
 
+  buildDlmsWays();
   setTimeout(syncAndroid, 500);
 </script>
 </body>
