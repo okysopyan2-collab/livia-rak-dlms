@@ -23,10 +23,10 @@ public class MainActivity extends AppCompatActivity {
     private DynamicsProcessing globalDsp;
     private Visualizer visualizer;
 
-    private float currentInputGain = 0f;
+    private float currentInputGain = -2f;
     private float currentMasterGain = 0f;
-    private float bbeLoContour = 0f;
-    private float bbeProcess = 0f;
+    private float bbeLoContour = 20f;
+    private float bbeProcess = 25f;
     private boolean dspEnabled = true;
 
     private static final float[] FREQ_31 = {
@@ -41,7 +41,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Jalankan Foreground Service agar tidak mati saat tombol Home ditekan
         Intent serviceIntent = new Intent(this, AudioDspService.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(serviceIntent);
@@ -49,7 +48,6 @@ public class MainActivity extends AppCompatActivity {
             startService(serviceIntent);
         }
 
-        // Minta izin RECORD_AUDIO untuk pembacaan LED VU Meter real-time
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
@@ -113,14 +111,14 @@ public class MainActivity extends AppCompatActivity {
                 DynamicsProcessing.Config.Builder builder =
                         new DynamicsProcessing.Config.Builder(
                                 DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
-                                2,      // Stereo L/R
-                                true,   // Pre-EQ
-                                31,     // 31 Band Pre-EQ
-                                true,   // Multi-Band Compressor
-                                4,      // 4 Band MBC
-                                true,   // Post-EQ
-                                31,     // 31 Band Post-EQ
-                                true    // Brickwall Limiter
+                                2,
+                                true,
+                                31,
+                                true,
+                                4,
+                                true,
+                                31,
+                                true
                         );
 
                 DynamicsProcessing.Config config = builder.build();
@@ -141,15 +139,16 @@ public class MainActivity extends AppCompatActivity {
                     limiter.setEnabled(true);
                     limiter.setAttackTime(1f);
                     limiter.setReleaseTime(60f);
-                    limiter.setRatio(10f);
-                    limiter.setThreshold(-1.5f);
+                    limiter.setRatio(12f);
+                    limiter.setThreshold(-3.0f);
                     limiter.setPostGain(0f);
                     config.setLimiterByChannelIndex(ch, limiter);
                 }
 
-                // Session 0 = Mengontrol SEMUA audio output sistem Android
                 globalDsp = new DynamicsProcessing(0, 0, config);
+                globalDsp.setInputGainAllChannelsTo(-2f);
                 globalDsp.setEnabled(true);
+                applyAllEqAndBbe();
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -181,7 +180,7 @@ public class MainActivity extends AppCompatActivity {
                         sum += (long) val * val;
                     }
                     double rms = Math.sqrt((double) sum / waveform.length) / 128.0;
-                    final int level = (int) Math.min(100, rms * 300);
+                    final int level = Math.min(100, (int) (rms * 1200));
                     runOnUiThread(() -> {
                         if (webView != null) {
                             webView.evaluateJavascript(
@@ -207,15 +206,13 @@ public class MainActivity extends AppCompatActivity {
             for (int ch = 0; ch < 2; ch++) {
                 for (int b = 0; b < 31; b++) {
                     float bbeBoost = 0f;
-                    // Lo Contour (40Hz - 160Hz)
                     if (b >= 3 && b <= 9) {
-                        bbeBoost += (bbeLoContour / 100f) * 7.5f;
+                        bbeBoost += (bbeLoContour / 100f) * 4.5f;
                     }
-                    // Process Clarity (3.15kHz - 16kHz)
                     if (b >= 22 && b <= 29) {
-                        bbeBoost += (bbeProcess / 100f) * 8.0f;
+                        bbeBoost += (bbeProcess / 100f) * 5.0f;
                     }
-                    float totalBandGain = Math.max(-15f, Math.min(15f, userEqGains[b] + bbeBoost));
+                    float totalBandGain = Math.max(-12f, Math.min(12f, userEqGains[b] + bbeBoost));
                     DynamicsProcessing.EqBand band = new DynamicsProcessing.EqBand(true, FREQ_31[b], totalBandGain);
                     globalDsp.setPostEqBandByChannelIndex(ch, b, band);
                 }
@@ -232,7 +229,8 @@ public class MainActivity extends AppCompatActivity {
             currentInputGain = inputDb;
             currentMasterGain = masterDb;
             if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                globalDsp.setInputGainAllChannelsTo(currentInputGain + currentMasterGain);
+                float totalGain = Math.max(-36f, Math.min(6f, currentInputGain + currentMasterGain));
+                globalDsp.setInputGainAllChannelsTo(totalGain);
             }
         }
 
