@@ -271,9 +271,9 @@
     <!-- INPUT GAIN -->
     <div class="channel-strip">
       <div class="ch-name">IN GAIN</div>
-      <div class="ch-val" id="val-gain">0.0 dB</div>
+      <div class="ch-val" id="val-gain">-2.0 dB</div>
       <div class="fader-area">
-        <div class="fader-track" data-id="gain" data-min="-15" data-max="15" data-val="0">
+        <div class="fader-track" data-id="gain" data-min="-24" data-max="6" data-val="-2">
           <div class="fader-slot"></div>
           <div class="fader-cap" id="cap-gain"></div>
         </div>
@@ -286,7 +286,7 @@
       <div class="ch-name">MASTER</div>
       <div class="ch-val" id="val-master">0.0 dB</div>
       <div class="fader-area">
-        <div class="fader-track" data-id="master" data-min="-20" data-max="12" data-val="0">
+        <div class="fader-track" data-id="master" data-min="-30" data-max="3" data-val="0">
           <div class="fader-slot"></div>
           <div class="fader-cap" id="cap-master"></div>
         </div>
@@ -297,9 +297,9 @@
     <!-- LIMITER -->
     <div class="channel-strip">
       <div class="ch-name">LIMITER</div>
-      <div class="ch-val" id="val-lim">-1.5 dB</div>
+      <div class="ch-val" id="val-lim">-3.0 dB</div>
       <div class="fader-area">
-        <div class="fader-track" data-id="lim" data-min="-12" data-max="0" data-val="-1.5">
+        <div class="fader-track" data-id="lim" data-min="-12" data-max="0" data-val="-3">
           <div class="fader-slot"></div>
           <div class="fader-cap" id="cap-lim"></div>
         </div>
@@ -309,9 +309,9 @@
     <!-- SUB BASS -->
     <div class="channel-strip">
       <div class="ch-name">SUB 63Hz</div>
-      <div class="ch-val" id="val-sub">+2.0 dB</div>
+      <div class="ch-val" id="val-sub">0.0 dB</div>
       <div class="fader-area">
-        <div class="fader-track" data-id="sub" data-min="-12" data-max="12" data-val="2">
+        <div class="fader-track" data-id="sub" data-min="-12" data-max="12" data-val="0">
           <div class="fader-slot"></div>
           <div class="fader-cap" id="cap-sub"></div>
         </div>
@@ -329,9 +329,9 @@
   <div class="bbe-grid">
     <div class="channel-strip">
       <div class="ch-name">LO CONTOUR</div>
-      <div class="ch-val" id="val-lo">35%</div>
+      <div class="ch-val" id="val-lo">20%</div>
       <div class="fader-area">
-        <div class="fader-track" data-id="lo" data-min="0" data-max="100" data-val="35">
+        <div class="fader-track" data-id="lo" data-min="0" data-max="100" data-val="20">
           <div class="fader-slot"></div>
           <div class="fader-cap" id="cap-lo"></div>
         </div>
@@ -339,9 +339,9 @@
     </div>
     <div class="channel-strip">
       <div class="ch-name">PROCESS</div>
-      <div class="ch-val" id="val-proc">40%</div>
+      <div class="ch-val" id="val-proc">25%</div>
       <div class="fader-area">
-        <div class="fader-track" data-id="proc" data-min="0" data-max="100" data-val="40">
+        <div class="fader-track" data-id="proc" data-min="0" data-max="100" data-val="25">
           <div class="fader-slot"></div>
           <div class="fader-cap" id="cap-proc"></div>
         </div>
@@ -372,12 +372,12 @@
 
 <script>
   const state = {
-    gain: 0,
+    gain: -2,
     master: 0,
-    lim: -1.5,
-    sub: 2,
-    lo: 35,
-    proc: 40,
+    lim: -3,
+    sub: 0,
+    lo: 20,
+    proc: 25,
     dspOn: true
   };
 
@@ -391,7 +391,6 @@
   let vuDecayTimer = null;
   let fallbackLevel = 0;
 
-  // Build VU LEDs
   function buildVu(id) {
     const el = document.getElementById(id);
     for (let i = 0; i < 12; i++) {
@@ -431,7 +430,6 @@
     }, 90);
   }
 
-  // Build 31-Band EQ
   const eqContainer = document.getElementById('eqContainer');
   freqs.forEach((f, idx) => {
     const band = document.createElement('div');
@@ -466,7 +464,6 @@
     window.AndroidDSP.setLimiter(true, state.lim);
   }
 
-  // Attach touch/mouse drag to console faders
   document.querySelectorAll('.fader-track').forEach(track => {
     const id = track.dataset.id;
     const min = parseFloat(track.dataset.min);
@@ -549,24 +546,24 @@
   function applyPreset(type) {
     for (let i = 0; i < 31; i++) updateEqBand(i, 0);
     if (type === 'vokal') {
-      updateEqBand(11, 2.5);
-      updateEqBand(17, 3.5);
-      updateEqBand(20, 4.0);
-      updateEqBand(23, 3.0);
-      state.lo = 25; state.proc = 45;
+      updateEqBand(11, 2.0);
+      updateEqBand(17, 3.0);
+      updateEqBand(20, 3.5);
+      updateEqBand(23, 2.5);
+      state.lo = 15; state.proc = 35;
     } else if (type === 'dangdut') {
-      updateEqBand(4, 4.5);
-      updateEqBand(6, 5.0);
+      updateEqBand(4, 3.5);
+      updateEqBand(6, 4.0);
       updateEqBand(14, -2.0);
-      updateEqBand(21, 3.5);
-      updateEqBand(27, 4.5);
-      state.lo = 45; state.proc = 50;
+      updateEqBand(21, 3.0);
+      updateEqBand(27, 3.5);
+      state.lo = 30; state.proc = 35;
     } else if (type === 'horeg') {
-      updateEqBand(3, 6.0);
-      updateEqBand(4, 6.5);
-      updateEqBand(5, 5.0);
-      updateEqBand(28, 4.0);
-      state.lo = 60; state.proc = 40;
+      updateEqBand(3, 4.5);
+      updateEqBand(4, 5.0);
+      updateEqBand(5, 4.0);
+      updateEqBand(28, 3.0);
+      state.lo = 40; state.proc = 30;
     } else {
       state.lo = 0; state.proc = 0;
     }
