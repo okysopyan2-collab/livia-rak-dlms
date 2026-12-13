@@ -388,10 +388,10 @@
   ];
   const eqValues = new Array(31).fill(0);
 
+  let currentVuLevel = 0;
   let vuDecayTimer = null;
-  let fallbackLevel = 0;
-  let idleMeterTimer = null;
-  let lastNativeVuTime = 0;
+  let silenceCheckTimer = null;
+  let lastSignalTime = 0;
 
   function buildVu(id) {
     const el = document.getElementById(id);
@@ -406,8 +406,8 @@
   buildVu('vu-r');
 
   function renderVuLeds(level) {
-    const clean = Math.max(0, Math.min(100, Number(level) || 0));
-    const litCount = Math.round((clean / 100) * 12);
+    currentVuLevel = Math.max(0, Math.min(100, Number(level) || 0));
+    const litCount = Math.round((currentVuLevel / 100) * 12);
     ['vu-l', 'vu-r'].forEach((id, idx) => {
       const leds = document.getElementById(id).children;
       const offset = idx === 1 ? Math.max(0, litCount - 1) : litCount;
@@ -422,38 +422,51 @@
     });
   }
 
-  window.updateVuFromAndroid = function(level) {
-    lastNativeVuTime = Date.now();
-    renderVuLeds(level);
-  };
-
-  function pulseVuFallback(boost = 55) {
-    fallbackLevel = Math.min(100, Math.max(fallbackLevel, boost));
-    renderVuLeds(fallbackLevel);
-
+  function startDecayToZero() {
     clearInterval(vuDecayTimer);
     vuDecayTimer = setInterval(() => {
-      fallbackLevel = Math.max(0, fallbackLevel - 7);
-      renderVuLeds(fallbackLevel);
-      if (fallbackLevel === 0) clearInterval(vuDecayTimer);
-    }, 85);
-  }
-
-  function startLiveVuFallback() {
-    clearInterval(idleMeterTimer);
-    idleMeterTimer = setInterval(() => {
-      if (!state.dspOn) {
+      if (currentVuLevel <= 0) {
+        currentVuLevel = 0;
         renderVuLeds(0);
+        clearInterval(vuDecayTimer);
         return;
       }
-      if (Date.now() - lastNativeVuTime > 350 && fallbackLevel <= 2) {
-        const gainFactor = Math.max(0.2, Math.min(1.2, (state.master + 15) / 15));
-        const wave = (Math.sin(Date.now() / 130) * 0.5 + 0.5) * 32 * gainFactor;
-        renderVuLeds(Math.round(wave));
-      }
-    }, 110);
+      renderVuLeds(currentVuLevel - 10);
+    }, 75);
   }
-  startLiveVuFallback();
+
+  // Dipanggil dari MainActivity.java saat ada data gelombang audio
+  window.updateVuFromAndroid = function(level) {
+    if (!state.dspOn) {
+      renderVuLeds(0);
+      return;
+    }
+    const clean = Math.max(0, Math.min(100, Number(level) || 0));
+    if (clean <= 3) {
+      renderVuLeds(0);
+      return;
+    }
+    lastSignalTime = Date.now();
+    renderVuLeds(clean);
+    startDecayToZero();
+  };
+
+  // Denyut singkat hanya saat pengguna menggeser fader atau menekan preset
+  function pulseVuOnTouch(boost = 35) {
+    if (!state.dspOn) return;
+    lastSignalTime = Date.now();
+    renderVuLeds(Math.max(currentVuLevel, boost));
+    startDecayToZero();
+  }
+
+  // Jika tidak ada sinyal masuk selama >260ms (misalnya lagu di-pause/mati), matikan LED ke 0
+  silenceCheckTimer = setInterval(() => {
+    if (!state.dspOn || Date.now() - lastSignalTime > 260) {
+      if (currentVuLevel > 0) {
+        renderVuLeds(0);
+      }
+    }
+  }, 120);
 
   const eqContainer = document.getElementById('eqContainer');
   freqs.forEach((f, idx) => {
@@ -506,7 +519,7 @@
         eqValues[5] = val;
         updateEqBand(5, val);
       }
-      pulseVuFallback(45);
+      pulseVuOnTouch(35);
       syncAndroid();
     };
 
@@ -538,7 +551,7 @@
       ratio = Math.max(0, Math.min(1, ratio));
       const val = -12 + ratio * 24;
       updateEqBand(idx, val);
-      pulseVuFallback(45);
+      pulseVuOnTouch(35);
     };
     track.addEventListener('touchmove', e => {
       e.preventDefault();
@@ -558,12 +571,12 @@
       btn.classList.remove('off');
       st.textContent = '● SYSTEM AUDIO HOOK AKTIF (SEMUA APLIKASI)';
       st.style.color = '#7ee787';
-      pulseVuFallback(50);
     } else {
       btn.textContent = 'BYPASS';
       btn.classList.add('off');
       st.textContent = '○ BYPASS (SUARA ASLI HP)';
       st.style.color = '#f87171';
+      renderVuLeds(0);
     }
     if (window.AndroidDSP) window.AndroidDSP.setGlobalBypass(state.dspOn);
   }
@@ -594,7 +607,7 @@
     }
     updateFaderVisual('lo', state.lo, 0, 100);
     updateFaderVisual('proc', state.proc, 0, 100);
-    pulseVuFallback(60);
+    pulseVuOnTouch(45);
     syncAndroid();
   }
 
