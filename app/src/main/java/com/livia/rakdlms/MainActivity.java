@@ -54,10 +54,11 @@ public class MainActivity extends AppCompatActivity {
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.RECORD_AUDIO}, 200);
+        } else {
+            initVisualizer();
         }
 
         initGlobalDsp();
-        initVisualizer();
 
         webView = new WebView(this);
         setContentView(webView);
@@ -68,12 +69,42 @@ public class MainActivity extends AppCompatActivity {
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        String chromeMobileUA = "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
+        settings.setUserAgentString(chromeMobileUA);
 
         webView.addJavascriptInterface(new DspBridge(), "AndroidDSP");
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (webView != null) {
+                    webView.evaluateJavascript("if(typeof syncAndroid === 'function') syncAndroid();", null);
+                }
+            }
+        });
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 200 && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            initVisualizer();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED && visualizer == null) {
+            initVisualizer();
+        }
     }
 
     private void initGlobalDsp() {
@@ -126,29 +157,44 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void initVisualizer() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
         try {
+            if (visualizer != null) {
+                visualizer.release();
+                visualizer = null;
+            }
             visualizer = new Visualizer(0);
-            visualizer.setCaptureSize(Visualizer.getCaptureSizeRange()[1]);
+            int[] captureRange = Visualizer.getCaptureSizeRange();
+            visualizer.setCaptureSize(captureRange[1]);
+
+            int safeRate = Math.max(1000, Visualizer.getMaxCaptureRate() / 4);
             visualizer.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
                 @Override
                 public void onWaveFormDataCapture(Visualizer vis, byte[] waveform, int samplingRate) {
+                    if (waveform == null || waveform.length == 0) return;
                     long sum = 0;
                     for (byte b : waveform) {
                         int val = (b & 0xFF) - 128;
                         sum += (long) val * val;
                     }
                     double rms = Math.sqrt((double) sum / waveform.length) / 128.0;
-                    final int level = (int) Math.min(100, rms * 260);
+                    final int level = (int) Math.min(100, rms * 300);
                     runOnUiThread(() -> {
                         if (webView != null) {
-                            webView.evaluateJavascript("if(window.updateVuFromAndroid) updateVuFromAndroid(" + level + ");", null);
+                            webView.evaluateJavascript(
+                                    "if(typeof window.updateVuFromAndroid === 'function') window.updateVuFromAndroid(" + level + ");",
+                                    null
+                            );
                         }
                     });
                 }
 
                 @Override
                 public void onFftDataCapture(Visualizer vis, byte[] fft, int samplingRate) {}
-            }, Visualizer.getMaxCaptureRate() / 2, true, false);
+            }, safeRate, true, false);
             visualizer.setEnabled(true);
         } catch (Exception e) {
             e.printStackTrace();
@@ -237,10 +283,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (visualizer != null) {
+            visualizer.setEnabled(false);
             visualizer.release();
+            visualizer = null;
         }
         if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             globalDsp.release();
+            globalDsp = null;
         }
         super.onDestroy();
     }
