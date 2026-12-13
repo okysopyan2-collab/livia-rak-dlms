@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LIVIA RAK DLMS — UNIFIED CONSOLE</title>
+<title>LIVIA RAK DLMS — GLOBAL CONSOLE MIXER</title>
 <style>
   * {
     box-sizing: border-box;
@@ -13,7 +13,7 @@
   }
   body {
     margin: 0;
-    padding: 5px 7px;
+    padding: 6px 8px;
     background: #070a0f;
     color: #e6edf3;
     overflow-x: hidden;
@@ -25,12 +25,12 @@
     background: linear-gradient(180deg, #1b2432, #0e141d);
     border: 1px solid #29364a;
     border-radius: 6px;
-    padding: 4px 10px;
-    margin-bottom: 5px;
-    box-shadow: 0 0 12px rgba(0, 180, 255, 0.14);
+    padding: 5px 10px;
+    margin-bottom: 6px;
+    box-shadow: 0 0 14px rgba(0, 180, 255, 0.16);
   }
   .brand-title {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 800;
     letter-spacing: 1px;
     color: #ffae00;
@@ -42,22 +42,20 @@
   }
   .header-btns {
     display: flex;
-    gap: 5px;
-    align-items: center;
-    flex-wrap: wrap;
+    gap: 6px;
   }
   .btn {
     border: none;
     border-radius: 4px;
-    padding: 4px 8px;
-    font-size: 9px;
-    font-weight: 800;
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: 700;
     cursor: pointer;
     color: #fff;
   }
   .btn-power {
     background: #16a34a;
-    box-shadow: 0 0 8px rgba(22, 163, 74, 0.5);
+    box-shadow: 0 0 8px rgba(22, 163, 74, 0.55);
   }
   .btn-power.off {
     background: #dc2626;
@@ -66,26 +64,40 @@
   .btn-yt {
     background: #e11d48;
   }
-  .btn-mini-preset {
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #e2e8f0;
-    border-radius: 4px;
-    padding: 4px 7px;
-    font-size: 9px;
-    font-weight: 700;
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .tab-btn {
+    background: #111620;
+    border: 1px solid #263144;
+    color: #94a3b8;
+    padding: 6px 4px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
     cursor: pointer;
   }
-  .btn-mini-preset.link-active {
-    background: #14532d;
-    border-color: #22c55e;
-    color: #86efac;
+  .tab-btn.active {
+    background: linear-gradient(180deg, #222e42, #141c29);
+    border-color: #f59e0b;
+    color: #ffae00;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+  }
+  .tab-panel {
+    display: none;
+  }
+  .tab-panel.active {
+    display: block;
   }
   .rack-unit {
     background: linear-gradient(180deg, #151b24, #0c1017);
     border: 1px solid #263244;
     border-radius: 6px;
-    padding: 6px 7px;
+    padding: 6px 8px;
     margin-bottom: 6px;
   }
   .unit-label {
@@ -96,28 +108,28 @@
     font-weight: 800;
     color: #f59e0b;
     border-bottom: 1px solid #202a3a;
-    padding-bottom: 3px;
+    padding-bottom: 4px;
     margin-bottom: 6px;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.6px;
   }
 
-  /* BLOK 1: TOP CONSOLE (CURVE + VU + RMS/PEAK + 8 STRIPS) */
+  /* LANDSCAPE WIDE CONSOLE LAYOUT */
   .landscape-console-grid {
     display: grid;
-    grid-template-columns: 225px 1fr;
-    gap: 7px;
+    grid-template-columns: 230px 1fr;
+    gap: 8px;
     align-items: stretch;
   }
   .left-telemetry-col {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
   }
   .scope-box, .analog-box, .rmspeak-box {
     background: #0b0f16;
     border: 1px solid #232f42;
     border-radius: 5px;
-    padding: 4px 5px;
+    padding: 5px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -126,13 +138,13 @@
     font-size: 9px;
     font-weight: 800;
     color: #cbd5e1;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
     display: flex;
     justify-content: space-between;
   }
   canvas.curve-canvas {
     width: 100%;
-    height: 54px;
+    height: 62px;
     background: #06090e;
     border: 1px solid #1b2535;
     border-radius: 3px;
@@ -143,7 +155,7 @@
     justify-content: space-between;
     font-size: 8px;
     color: #64748b;
-    margin-top: 1px;
+    margin-top: 2px;
   }
   .analog-pair {
     display: grid;
@@ -154,7 +166,7 @@
     background: linear-gradient(180deg, #f3d28c, #e5b55c);
     border: 1px solid #8c6a2b;
     border-radius: 4px;
-    padding: 2px;
+    padding: 3px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -170,7 +182,7 @@
   }
   .vu-arc {
     width: 100%;
-    height: 34px;
+    height: 38px;
     position: relative;
     display: flex;
     justify-content: center;
@@ -180,7 +192,7 @@
     font-size: 7px;
     font-weight: 800;
     color: #334155;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.5px;
     z-index: 2;
   }
   .vu-needle {
@@ -188,7 +200,7 @@
     bottom: 2px;
     left: 50%;
     width: 2px;
-    height: 28px;
+    height: 31px;
     background: #dc2626;
     transform-origin: bottom center;
     transform: translateX(-50%) rotate(-45deg);
@@ -225,7 +237,7 @@
   }
   .h-led {
     flex: 1;
-    height: 8px;
+    height: 9px;
     background: #17202e;
     border-radius: 1px;
   }
@@ -235,23 +247,25 @@
   .db-scale-bar {
     display: flex;
     justify-content: space-between;
-    font-size: 7px;
+    font-size: 8px;
     color: #64748b;
     padding-left: 33px;
-    margin-top: 1px;
+    margin-top: 2px;
   }
 
+  /* WIDE CONSOLE STRIPS ROW */
   .console-strips-row {
     display: grid;
-    grid-template-columns: repeat(8, minmax(58px, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(8, minmax(64px, 1fr));
+    gap: 5px;
+    height: 100%;
     align-items: stretch;
   }
   .strip-ch {
     background: #0e131c;
     border: 1px solid #243044;
     border-radius: 5px;
-    padding: 4px 2px;
+    padding: 5px 3px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -270,8 +284,8 @@
     border-radius: 3px;
     font-size: 8px;
     font-weight: 800;
-    padding: 2px 1px;
-    margin-bottom: 2px;
+    padding: 3px 1px;
+    margin-bottom: 3px;
     cursor: pointer;
     background: #1a2332;
     color: #cbd5e1;
@@ -291,10 +305,10 @@
     color: #94a3b8;
   }
   .sch-name {
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 800;
-    letter-spacing: 0.2px;
-    margin: 2px 0 3px;
+    letter-spacing: 0.3px;
+    margin: 2px 0 4px;
     white-space: nowrap;
   }
   .sch-fader-wrap {
@@ -302,13 +316,14 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    height: 112px;
+    gap: 4px;
+    flex: 1;
+    min-height: 130px;
   }
   .sch-track {
     position: relative;
-    width: 24px;
-    height: 108px;
+    width: 28px;
+    height: 128px;
     background: #06080c;
     border: 1px solid #263246;
     border-radius: 4px;
@@ -317,9 +332,9 @@
   .fader-slot {
     position: absolute;
     left: 50%;
-    top: 7px;
-    bottom: 7px;
-    width: 3px;
+    top: 8px;
+    bottom: 8px;
+    width: 4px;
     transform: translateX(-50%);
     background: #000;
     border-radius: 2px;
@@ -328,7 +343,7 @@
     position: absolute;
     left: 2px;
     right: 2px;
-    height: 16px;
+    height: 18px;
     background: linear-gradient(180deg, #cbd5e1, #475569 50%, #1e293b);
     border: 1px solid #e2e8f0;
     border-radius: 2px;
@@ -349,11 +364,11 @@
     display: flex;
     flex-direction: column-reverse;
     gap: 2px;
-    height: 104px;
+    height: 124px;
   }
   .mini-vu-led {
     width: 4px;
-    height: 6px;
+    height: 7px;
     background: #1a2230;
     border-radius: 1px;
   }
@@ -361,25 +376,25 @@
   .mini-vu-led.on-y { background: #eab308; }
   .mini-vu-led.on-r { background: #ef4444; }
   .sch-val {
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 800;
     color: #38bdf8;
-    margin-top: 3px;
+    margin-top: 4px;
     text-align: center;
     white-space: nowrap;
   }
 
-  /* BLOK 2: DLMS 5WAY + SUB (6 WAY SEJAJAR) */
+  /* DLMS & EQ 30 IN LANDSCAPE */
   .dlms-grid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 5px;
+    gap: 6px;
   }
   .channel-strip {
     background: #11151d;
     border: 1px solid #262f40;
     border-radius: 5px;
-    padding: 4px;
+    padding: 5px 4px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -389,56 +404,81 @@
     border-color: #dc2626;
   }
   .ch-name {
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 800;
     color: #cbd5e1;
   }
   .ch-sub {
-    font-size: 7px;
+    font-size: 8px;
     color: #94a3b8;
+    margin-top: 1px;
   }
   .ch-val {
     font-size: 9px;
     font-weight: 700;
     color: #38bdf8;
-    margin: 2px 0 3px;
+    margin: 2px 0 4px;
   }
-  .dlms-track {
+  .fader-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 106px;
+    width: 100%;
+  }
+  .fader-track {
     position: relative;
-    width: 28px;
-    height: 76px;
+    width: 30px;
+    height: 100px;
     background: #07090d;
     border: 1px solid #283142;
     border-radius: 4px;
     touch-action: none;
   }
-  .dlms-cap {
+  .fader-cap {
     position: absolute;
     left: 2px;
     right: 2px;
-    height: 15px;
+    height: 18px;
     background: linear-gradient(180deg, #94a3b8, #475569 48%, #1e293b 52%, #64748b);
     border: 1px solid #cbd5e1;
-    border-radius: 2px;
+    border-radius: 3px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.8);
     transform: translateY(-50%);
     pointer-events: none;
   }
-  .dlms-cap::after {
+  .fader-cap::after {
     content: "";
     position: absolute;
     left: 2px;
     right: 2px;
     top: 50%;
     height: 2px;
-    background: #fff;
+    background: #ffffff;
     transform: translateY(-50%);
   }
+  .vu-meter {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    height: 110px;
+  }
+  .vu-led {
+    width: 6px;
+    height: 7px;
+    background: #1e293b;
+    border-radius: 1px;
+  }
+  .vu-led.on-green { background: #22c55e; box-shadow: 0 0 4px #22c55e; }
+  .vu-led.on-yellow { background: #eab308; box-shadow: 0 0 4px #eab308; }
+  .vu-led.on-red { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
   .way-meta {
     width: 100%;
     margin-top: 4px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
   }
   .way-row {
     display: flex;
@@ -465,7 +505,7 @@
     background: #1e293b;
     color: #e2e8f0;
     border-radius: 3px;
-    padding: 2px;
+    padding: 3px 2px;
     font-size: 8px;
     font-weight: 800;
     cursor: pointer;
@@ -475,45 +515,66 @@
     border-color: #ef4444;
     color: #fff;
   }
-
-  /* BLOK 3: EQ 30 L/R */
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .btn-preset {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    padding: 5px 8px;
+    font-size: 9px;
+    border-radius: 4px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-preset.link-active {
+    background: #14532d;
+    border-color: #22c55e;
+    color: #86efac;
+  }
   .stereo-eq-layout {
     display: grid;
-    grid-template-columns: 46px 1fr 46px;
-    gap: 5px;
+    grid-template-columns: 54px 1fr 54px;
+    gap: 6px;
     align-items: stretch;
   }
   .side-vol-box {
     background: #10141c;
     border: 1px solid #283246;
     border-radius: 5px;
-    padding: 4px 2px;
+    padding: 5px 3px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
   }
   .side-vol-title {
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 800;
     color: #ffae00;
+    text-align: center;
   }
   .side-vol-val {
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 700;
     color: #38bdf8;
+    margin: 2px 0;
   }
   .side-fader-row {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    height: 112px;
+    gap: 3px;
+    height: 140px;
   }
   .side-track {
     position: relative;
-    width: 20px;
-    height: 108px;
+    width: 24px;
+    height: 132px;
     background: #07090d;
     border: 1px solid #283142;
     border-radius: 4px;
@@ -521,9 +582,9 @@
   }
   .side-cap {
     position: absolute;
-    left: 1px;
-    right: 1px;
-    height: 15px;
+    left: 2px;
+    right: 2px;
+    height: 18px;
     background: linear-gradient(180deg, #cbd5e1, #475569 50%, #1e293b);
     border: 1px solid #e2e8f0;
     border-radius: 2px;
@@ -540,40 +601,26 @@
     background: #fff;
     transform: translateY(-50%);
   }
-  .vu-meter {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 2px;
-    height: 104px;
-  }
-  .vu-led {
-    width: 4px;
-    height: 6px;
-    background: #1e293b;
-    border-radius: 1px;
-  }
-  .vu-led.on-green { background: #22c55e; }
-  .vu-led.on-yellow { background: #eab308; }
-  .vu-led.on-red { background: #ef4444; }
   .stereo-banks {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
   }
   .ch-bank {
     background: #10141c;
     border: 1px solid #252e40;
     border-radius: 5px;
-    padding: 4px;
+    padding: 4px 5px;
   }
   .ch-bank-head {
     display: flex;
     justify-content: space-between;
-    font-size: 8px;
+    align-items: center;
+    font-size: 9px;
     font-weight: 800;
     color: #94a3b8;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
   .ch-bank-badge-l { color: #38bdf8; }
   .ch-bank-badge-r { color: #f59e0b; }
@@ -581,11 +628,11 @@
     display: flex;
     flex-direction: row;
     overflow-x: auto;
-    gap: 3px;
+    gap: 4px;
     padding-bottom: 2px;
   }
   .s-band {
-    min-width: 24px;
+    min-width: 26px;
     background: #0c0f16;
     border: 1px solid #1f2737;
     border-radius: 3px;
@@ -595,14 +642,14 @@
     align-items: center;
   }
   .s-val {
-    font-size: 7px;
+    font-size: 8px;
     color: #7ee787;
     font-weight: 700;
   }
   .s-track {
     position: relative;
-    width: 16px;
-    height: 44px;
+    width: 18px;
+    height: 54px;
     background: #06080c;
     border-radius: 2px;
     margin: 2px 0;
@@ -612,7 +659,7 @@
     position: absolute;
     left: 1px;
     right: 1px;
-    height: 10px;
+    height: 11px;
     background: linear-gradient(180deg, #94a3b8, #334155);
     border: 1px solid #cbd5e1;
     border-radius: 2px;
@@ -630,7 +677,7 @@
     transform: translateY(-50%);
   }
   .s-freq {
-    font-size: 7px;
+    font-size: 8px;
     color: #94a3b8;
     font-weight: 700;
   }
@@ -640,137 +687,167 @@
 
 <div class="rack-header">
   <div>
-    <div class="brand-title">LIVIA RAK DLMS — ALL-IN-ONE CONSOLE</div>
+    <div class="brand-title">LIVIA RAK DLMS — GLOBAL MIXER</div>
     <div class="brand-sub" id="statusText">● SYSTEM AUDIO HOOK AKTIF (SEMUA APLIKASI)</div>
   </div>
   <div class="header-btns">
-    <button class="btn-mini-preset link-active" id="btnLinkLR" onclick="toggleLinkLR()">LINK L/R: ON</button>
-    <button class="btn-mini-preset" onclick="applyEq30Preset('halus')">HALUS L/R</button>
-    <button class="btn-mini-preset" onclick="applyDlmsPreset('balanced')">5-WAY BALANCED</button>
     <button class="btn btn-yt" onclick="openYouTube()">BUKA YT</button>
     <button class="btn btn-power" id="btnBypass" onclick="toggleBypass()">DSP ON</button>
   </div>
 </div>
 
-<!-- 1. DSP CONSOLE -->
-<div class="rack-unit">
-  <div class="unit-label">
-    <span>DSP CONSOLE · CURVE · ANALOG VU · RMS/PEAK</span>
-    <span>BY OMBRO JOWO</span>
-  </div>
+<!-- TOMBOL TAB TERPISAH -->
+<div class="tab-bar">
+  <button class="tab-btn active" id="tabBtnMixer" onclick="switchTab('mixer')">DSP CONSOLE</button>
+  <button class="tab-btn" id="tabBtnDlms" onclick="switchTab('dlms')">DLMS 5WAY + SUB</button>
+  <button class="tab-btn" id="tabBtnEq30" onclick="switchTab('eq30')">EQ 30 L/R</button>
+</div>
 
-  <div class="landscape-console-grid">
-    <div class="left-telemetry-col">
-      <div class="scope-box">
-        <div class="scope-title">
-          <span id="lblSelectedCh">CH 1 GAIN</span>
-          <span style="color:#f59e0b;">CURVE</span>
-        </div>
-        <canvas class="curve-canvas" id="curveCanvas" width="215" height="54"></canvas>
-        <div class="scope-axis">
-          <span>20 Hz</span>
-          <span>20 kHz</span>
-        </div>
-      </div>
-
-      <div class="analog-box">
-        <div class="analog-pair">
-          <div class="vu-dial-card">
-            <div class="vu-dial-lbl">VU L</div>
-            <div class="vu-arc">
-              <div class="vu-needle" id="needleL"></div>
-              <div class="vu-pivot"></div>
-            </div>
-            <div class="vu-scale-txt">-20 0 +3</div>
-          </div>
-          <div class="vu-dial-card">
-            <div class="vu-dial-lbl">VU R</div>
-            <div class="vu-arc">
-              <div class="vu-needle" id="needleR"></div>
-              <div class="vu-pivot"></div>
-            </div>
-            <div class="vu-scale-txt">-20 0 +3</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="rmspeak-box">
-        <div class="rmspeak-row">
-          <div class="rmspeak-tag">RMS</div>
-          <div class="horiz-leds" id="rmsBar"></div>
-        </div>
-        <div class="rmspeak-row">
-          <div class="rmspeak-tag">PEAK</div>
-          <div class="horiz-leds" id="peakBar"></div>
-        </div>
-        <div class="db-scale-bar">
-          <span>-60</span>
-          <span>-20</span>
-          <span>-6</span>
-          <span>0</span>
-          <span>+6</span>
-        </div>
-      </div>
+<!-- TAB 1: DSP CONSOLE -->
+<div class="tab-panel active" id="panel-mixer">
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>EQ 32 · PARAM 5B · MBC 10B · LIMITER</span>
+      <span>BY OMBRO JOWO</span>
     </div>
 
-    <div class="console-strips-row" id="consoleStripsRow"></div>
+    <div class="landscape-console-grid">
+      <div class="left-telemetry-col">
+        <div class="scope-box">
+          <div class="scope-title">
+            <span id="lblSelectedCh">CH 1 GAIN</span>
+            <span style="color:#f59e0b;">CURVE</span>
+          </div>
+          <canvas class="curve-canvas" id="curveCanvas" width="220" height="62"></canvas>
+          <div class="scope-axis">
+            <span>20 Hz</span>
+            <span>20 kHz</span>
+          </div>
+        </div>
+
+        <div class="analog-box">
+          <div class="analog-pair">
+            <div class="vu-dial-card">
+              <div class="vu-dial-lbl">VU L</div>
+              <div class="vu-arc">
+                <div class="vu-needle" id="needleL"></div>
+                <div class="vu-pivot"></div>
+              </div>
+              <div class="vu-scale-txt">-20 0 +3</div>
+            </div>
+            <div class="vu-dial-card">
+              <div class="vu-dial-lbl">VU R</div>
+              <div class="vu-arc">
+                <div class="vu-needle" id="needleR"></div>
+                <div class="vu-pivot"></div>
+              </div>
+              <div class="vu-scale-txt">-20 0 +3</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rmspeak-box">
+          <div class="rmspeak-row">
+            <div class="rmspeak-tag">RMS</div>
+            <div class="horiz-leds" id="rmsBar"></div>
+          </div>
+          <div class="rmspeak-row">
+            <div class="rmspeak-tag">PEAK</div>
+            <div class="horiz-leds" id="peakBar"></div>
+          </div>
+          <div class="db-scale-bar">
+            <span>-60</span>
+            <span>-20</span>
+            <span>-6</span>
+            <span>0</span>
+            <span>+6</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="console-strips-row" id="consoleStripsRow"></div>
+    </div>
   </div>
 </div>
 
-<!-- 2. DLMS 5WAY + SUB -->
-<div class="rack-unit">
-  <div class="unit-label">
-    <span>DLMS 5-WAY + SUB CROSSOVER & ALIGNMENT</span>
-    <span>6 PATH</span>
+<!-- TAB 2: DLMS 5WAY + SUB -->
+<div class="tab-panel" id="panel-dlms">
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>DLMS 5-WAY + SUB CROSSOVER & ALIGNMENT</span>
+      <span>6 PATH</span>
+    </div>
+    <div class="preset-bar">
+      <button class="btn-preset" onclick="applyDlmsPreset('balanced')">HALUS & DETAIL 5-WAY</button>
+      <button class="btn-preset" onclick="applyDlmsPreset('festival')">FESTIVAL SUB + CLARITY</button>
+      <button class="btn-preset" onclick="applyDlmsPreset('reset')">RESET WAYS</button>
+    </div>
   </div>
-  <div class="dlms-grid" id="dlmsGrid"></div>
+
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>OUTPUT PATH FADER (GAIN, X-OVER & DELAY)</span>
+      <span>dB / Hz / ms</span>
+    </div>
+    <div class="dlms-grid" id="dlmsGrid"></div>
+  </div>
 </div>
 
-<!-- 3. EQ 30 L/R -->
-<div class="rack-unit">
-  <div class="unit-label">
-    <span>DIGITAL SOUND CONSOLE — EQ 30 BAND L/R</span>
-    <span>±12 dB</span>
+<!-- TAB 3: EQ 30 L/R -->
+<div class="tab-panel" id="panel-eq30">
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>DIGITAL SOUND CONSOLE — EQ 30 BAND L/R</span>
+      <span>±12 dB</span>
+    </div>
+    <div class="preset-bar">
+      <button class="btn-preset link-active" id="btnLinkLR" onclick="toggleLinkLR()">LINK L/R: ON</button>
+      <button class="btn-preset" onclick="applyEq30Preset('halus')">HALUS & DETAIL L/R</button>
+      <button class="btn-preset" onclick="applyEq30Preset('flat')">FLAT L/R</button>
+    </div>
   </div>
-  <div class="stereo-eq-layout">
-    <div class="side-vol-box">
-      <div class="side-vol-title">L VOL</div>
-      <div class="side-vol-val" id="lblVolL">0.0</div>
-      <div class="side-fader-row">
-        <div class="side-track" id="trackVolL">
-          <div class="fader-slot"></div>
-          <div class="side-cap" id="capVolL"></div>
-        </div>
-        <div class="vu-meter" id="vu-stereo-l"></div>
-      </div>
-    </div>
 
-    <div class="stereo-banks">
-      <div class="ch-bank">
-        <div class="ch-bank-head">
-          <span class="ch-bank-badge-l">● L — 30 BAND</span>
-          <span>25 Hz – 20 kHz</span>
+  <div class="rack-unit">
+    <div class="stereo-eq-layout">
+      <div class="side-vol-box">
+        <div class="side-vol-title">L VOL</div>
+        <div class="side-vol-val" id="lblVolL">0.0</div>
+        <div class="side-fader-row">
+          <div class="side-track" id="trackVolL">
+            <div class="fader-slot"></div>
+            <div class="side-cap" id="capVolL"></div>
+          </div>
+          <div class="vu-meter" id="vu-stereo-l"></div>
         </div>
-        <div class="stereo-band-strip" id="eq30LeftStrip"></div>
       </div>
 
-      <div class="ch-bank">
-        <div class="ch-bank-head">
-          <span class="ch-bank-badge-r">● R — 30 BAND</span>
-          <span>25 Hz – 20 kHz</span>
+      <div class="stereo-banks">
+        <div class="ch-bank">
+          <div class="ch-bank-head">
+            <span class="ch-bank-badge-l">● L — 30 BAND</span>
+            <span>25 Hz – 20 kHz</span>
+          </div>
+          <div class="stereo-band-strip" id="eq30LeftStrip"></div>
         </div>
-        <div class="stereo-band-strip" id="eq30RightStrip"></div>
-      </div>
-    </div>
 
-    <div class="side-vol-box">
-      <div class="side-vol-title">R VOL</div>
-      <div class="side-vol-val" id="lblVolR">0.0</div>
-      <div class="side-fader-row">
-        <div class="vu-meter" id="vu-stereo-r"></div>
-        <div class="side-track" id="trackVolR">
-          <div class="fader-slot"></div>
-          <div class="side-cap" id="capVolR"></div>
+        <div class="ch-bank">
+          <div class="ch-bank-head">
+            <span class="ch-bank-badge-r">● R — 30 BAND</span>
+            <span>25 Hz – 20 kHz</span>
+          </div>
+          <div class="stereo-band-strip" id="eq30RightStrip"></div>
+        </div>
+      </div>
+
+      <div class="side-vol-box">
+        <div class="side-vol-title">R VOL</div>
+        <div class="side-vol-val" id="lblVolR">0.0</div>
+        <div class="side-fader-row">
+          <div class="vu-meter" id="vu-stereo-r"></div>
+          <div class="side-track" id="trackVolR">
+            <div class="fader-slot"></div>
+            <div class="side-cap" id="capVolR"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -820,6 +897,17 @@
   let peakHoldLevel = 0;
   let lastNativeSignalTime = 0;
   let lastTouchTime = 0;
+
+  function switchTab(tab) {
+    document.getElementById('tabBtnMixer').classList.toggle('active', tab === 'mixer');
+    document.getElementById('tabBtnDlms').classList.toggle('active', tab === 'dlms');
+    document.getElementById('tabBtnEq30').classList.toggle('active', tab === 'eq30');
+
+    document.getElementById('panel-mixer').classList.toggle('active', tab === 'mixer');
+    document.getElementById('panel-dlms').classList.toggle('active', tab === 'dlms');
+    document.getElementById('panel-eq30').classList.toggle('active', tab === 'eq30');
+    if (tab === 'mixer') drawCurve();
+  }
 
   function buildHorizBar(id) {
     const el = document.getElementById(id);
@@ -1295,9 +1383,11 @@
         <div class="ch-name">${way.name}</div>
         <div class="ch-sub">${way.xover}</div>
         <div class="ch-val" id="dlms-gain-lbl-${wIdx}">${way.gain > 0 ? '+' : ''}${way.gain.toFixed(1)} dB</div>
-        <div class="dlms-track" id="dlms-track-${wIdx}">
-          <div class="fader-slot"></div>
-          <div class="dlms-cap" id="dlms-cap-${wIdx}"></div>
+        <div class="fader-area">
+          <div class="fader-track" id="dlms-track-${wIdx}">
+            <div class="fader-slot"></div>
+            <div class="fader-cap" id="dlms-cap-${wIdx}"></div>
+          </div>
         </div>
         <div class="way-meta">
           <div class="way-row">
