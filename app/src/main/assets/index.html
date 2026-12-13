@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LIVIA RAK DLMS — GLOBAL CONSOLE MIXER</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  body {
+    margin: 0;
+    padding: 8px;
+    background: #090b10;
+    color: #e6edf3;
+    overflow-x: hidden;
+  }
+  .rack-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(180deg, #1f2633, #11161f);
+    border: 1px solid #2e384d;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    box-shadow: 0 0 12px rgba(0, 170, 255, 0.2);
+  }
+  .brand-title {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #ffae00;
+  }
+  .brand-sub {
+    font-size: 10px;
+    color: #7ee787;
+    font-weight: 600;
+  }
+  .header-btns {
+    display: flex;
+    gap: 6px;
+  }
+  .btn {
+    border: none;
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+  }
+  .btn-power {
+    background: #16a34a;
+    box-shadow: 0 0 8px rgba(22, 163, 74, 0.6);
+  }
+  .btn-power.off {
+    background: #dc2626;
+    box-shadow: none;
+  }
+  .btn-yt {
+    background: #e11d48;
+  }
+  .rack-unit {
+    background: linear-gradient(180deg, #171c26, #0f131a);
+    border: 1px solid #2b3446;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+  .unit-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #f59e0b;
+    border-bottom: 1px solid #232b3a;
+    padding-bottom: 5px;
+    margin-bottom: 8px;
+    letter-spacing: 0.6px;
+  }
+  .console-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .bbe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .channel-strip {
+    background: #11151d;
+    border: 1px solid #262f40;
+    border-radius: 5px;
+    padding: 6px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .ch-name {
+    font-size: 10px;
+    font-weight: 800;
+    color: #cbd5e1;
+  }
+  .ch-val {
+    font-size: 10px;
+    font-weight: 700;
+    color: #38bdf8;
+    margin: 2px 0 6px;
+  }
+  .fader-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 135px;
+    width: 100%;
+  }
+  .fader-track {
+    position: relative;
+    width: 34px;
+    height: 126px;
+    background: #07090d;
+    border: 1px solid #283142;
+    border-radius: 4px;
+    touch-action: none;
+  }
+  .fader-slot {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    bottom: 8px;
+    width: 4px;
+    transform: translateX(-50%);
+    background: #000;
+    border-radius: 2px;
+  }
+  .fader-cap {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 22px;
+    background: linear-gradient(180deg, #94a3b8, #475569 48%, #1e293b 52%, #64748b);
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.8);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .fader-cap::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 2px;
+    background: #ffffff;
+    transform: translateY(-50%);
+  }
+  .vu-meter {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    height: 120px;
+  }
+  .vu-led {
+    width: 6px;
+    height: 8px;
+    background: #1e293b;
+    border-radius: 1px;
+  }
+  .vu-led.on-green { background: #22c55e; box-shadow: 0 0 4px #22c55e; }
+  .vu-led.on-yellow { background: #eab308; box-shadow: 0 0 4px #eab308; }
+  .vu-led.on-red { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+  .eq-scroll {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+  .eq-band {
+    min-width: 34px;
+    background: #11151d;
+    border: 1px solid #242c3d;
+    border-radius: 4px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .eq-freq {
+    font-size: 9px;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .eq-db {
+    font-size: 9px;
+    color: #38bdf8;
+    margin-bottom: 4px;
+  }
+  .eq-track {
+    position: relative;
+    width: 26px;
+    height: 105px;
+    background: #07090d;
+    border-radius: 3px;
+    touch-action: none;
+  }
+  .eq-cap {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 16px;
+    background: linear-gradient(180deg, #64748b, #334155);
+    border: 1px solid #94a3b8;
+    border-radius: 2px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .eq-cap::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 2px;
+    background: #fff;
+    transform: translateY(-50%);
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn-preset {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    padding: 6px 8px;
+    font-size: 10px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<div class="rack-header">
+  <div>
+    <div class="brand-title">LIVIA RAK DLMS — GLOBAL MIXER</div>
+    <div class="brand-sub" id="statusText">● SYSTEM AUDIO HOOK AKTIF (SEMUA APLIKASI)</div>
+  </div>
+  <div class="header-btns">
+    <button class="btn btn-yt" onclick="openYouTube()">BUKA YT</button>
+    <button class="btn btn-power" id="btnBypass" onclick="toggleBypass()">DSP ON</button>
+  </div>
+</div>
+
+<!-- MASTER & CONSOLE MIXER -->
+<div class="rack-unit">
+  <div class="unit-label">
+    <span>MASTER CONSOLE MIXER & DYNAMICS</span>
+    <span>BY OMBRO JOWO</span>
+  </div>
+  <div class="console-grid">
+    <!-- INPUT GAIN -->
+    <div class="channel-strip">
+      <div class="ch-name">IN GAIN</div>
+      <div class="ch-val" id="val-gain">0.0 dB</div>
+      <div class="fader-area">
+        <div class="fader-track" data-id="gain" data-min="-15" data-max="15" data-val="0">
+          <div class="fader-slot"></div>
+          <div class="fader-cap" id="cap-gain"></div>
+        </div>
+        <div class="vu-meter" id="vu-l"></div>
+      </div>
+    </div>
+
+    <!-- MASTER OUT -->
+    <div class="channel-strip">
+      <div class="ch-name">MASTER</div>
+      <div class="ch-val" id="val-master">0.0 dB</div>
+      <div class="fader-area">
+        <div class="fader-track" data-id="master" data-min="-20" data-max="12" data-val="0">
+          <div class="fader-slot"></div>
+          <div class="fader-cap" id="cap-master"></div>
+        </div>
+        <div class="vu-meter" id="vu-r"></div>
+      </div>
+    </div>
+
+    <!-- LIMITER -->
+    <div class="channel-strip">
+      <div class="ch-name">LIMITER</div>
+      <div class="ch-val" id="val-lim">-1.5 dB</div>
+      <div class="fader-area">
+        <div class="fader-track" data-id="lim" data-min="-12" data-max="0" data-val="-1.5">
+          <div class="fader-slot"></div>
+          <div class="fader-cap" id="cap-lim"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB BASS -->
+    <div class="channel-strip">
+      <div class="ch-name">SUB 63Hz</div>
+      <div class="ch-val" id="val-sub">+2.0 dB</div>
+      <div class="fader-area">
+        <div class="fader-track" data-id="sub" data-min="-12" data-max="12" data-val="2">
+          <div class="fader-slot"></div>
+          <div class="fader-cap" id="cap-sub"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BBE SONIC MAXIMIZER -->
+<div class="rack-unit">
+  <div class="unit-label">
+    <span>BBE SONIC MAXIMIZER</span>
+    <span style="color:#22c55e;">CLARITY & PUNCH</span>
+  </div>
+  <div class="bbe-grid">
+    <div class="channel-strip">
+      <div class="ch-name">LO CONTOUR</div>
+      <div class="ch-val" id="val-lo">35%</div>
+      <div class="fader-area">
+        <div class="fader-track" data-id="lo" data-min="0" data-max="100" data-val="35">
+          <div class="fader-slot"></div>
+          <div class="fader-cap" id="cap-lo"></div>
+        </div>
+      </div>
+    </div>
+    <div class="channel-strip">
+      <div class="ch-name">PROCESS</div>
+      <div class="ch-val" id="val-proc">40%</div>
+      <div class="fader-area">
+        <div class="fader-track" data-id="proc" data-min="0" data-max="100" data-val="40">
+          <div class="fader-slot"></div>
+          <div class="fader-cap" id="cap-proc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRESET CEPAT -->
+<div class="rack-unit">
+  <div class="unit-label"><span>PRESET KARAKTER SUARA</span></div>
+  <div class="preset-bar">
+    <button class="btn-preset" onclick="applyPreset('flat')">FLAT</button>
+    <button class="btn-preset" onclick="applyPreset('vokal')">VOKAL TEBAL & JERNIH</button>
+    <button class="btn-preset" onclick="applyPreset('dangdut')">LIVE SOUND / DANGDUT</button>
+    <button class="btn-preset" onclick="applyPreset('horeg')">SUB HOREG CLEAN</button>
+  </div>
+</div>
+
+<!-- 31-BAND GRAPHIC EQ -->
+<div class="rack-unit">
+  <div class="unit-label">
+    <span>31-BAND GRAPHIC EQUALIZER (GESER KIRI / KANAN)</span>
+    <span>±12 dB</span>
+  </div>
+  <div class="eq-scroll" id="eqContainer"></div>
+</div>
+
+<script>
+  const state = {
+    gain: 0,
+    master: 0,
+    lim: -1.5,
+    sub: 2,
+    lo: 35,
+    proc: 40,
+    dspOn: true
+  };
+
+  const freqs = [
+    "20","25","31.5","40","50","63","80","100","125","160",
+    "200","250","315","400","500","630","800","1k","1.25k","1.6k",
+    "2k","2.5k","3.15k","4k","5k","6.3k","8k","10k","12.5k","16k","20k"
+  ];
+  const eqValues = new Array(31).fill(0);
+
+  // Build VU LEDs
+  function buildVu(id) {
+    const el = document.getElementById(id);
+    for (let i = 0; i < 12; i++) {
+      const led = document.createElement('div');
+      led.className = 'vu-led';
+      el.appendChild(led);
+    }
+  }
+  buildVu('vu-l');
+  buildVu('vu-r');
+
+  window.updateVuFromAndroid = function(level) {
+    const litCount = Math.round((level / 100) * 12);
+    ['vu-l', 'vu-r'].forEach((id, idx) => {
+      const leds = document.getElementById(id).children;
+      const offset = idx === 1 ? Math.max(0, litCount - 1) : litCount;
+      for (let i = 0; i < 12; i++) {
+        leds[i].className = 'vu-led';
+        if (i < offset) {
+          if (i < 7) leds[i].classList.add('on-green');
+          else if (i < 10) leds[i].classList.add('on-yellow');
+          else leds[i].classList.add('on-red');
+        }
+      }
+    });
+  };
+
+  // Build 31-Band EQ
+  const eqContainer = document.getElementById('eqContainer');
+  freqs.forEach((f, idx) => {
+    const band = document.createElement('div');
+    band.className = 'eq-band';
+    band.innerHTML = `
+      <div class="eq-freq">${f}</div>
+      <div class="eq-db" id="eq-val-${idx}">0.0</div>
+      <div class="eq-track" data-eq="${idx}">
+        <div class="fader-slot"></div>
+        <div class="eq-cap" id="eq-cap-${idx}" style="top:50%"></div>
+      </div>
+    `;
+    eqContainer.appendChild(band);
+  });
+
+  function updateFaderVisual(id, val, min, max) {
+    const pct = ((val - min) / (max - min)) * 100;
+    const topPct = 90 - (pct * 0.8);
+    const cap = document.getElementById('cap-' + id);
+    const label = document.getElementById('val-' + id);
+    if (cap) cap.style.top = topPct + '%';
+    if (label) {
+      if (id === 'lo' || id === 'proc') label.textContent = Math.round(val) + '%';
+      else label.textContent = (val > 0 ? '+' : '') + val.toFixed(1) + ' dB';
+    }
+  }
+
+  function syncAndroid() {
+    if (!window.AndroidDSP) return;
+    window.AndroidDSP.setMaster(state.gain, state.master);
+    window.AndroidDSP.setBbe(state.lo, state.proc);
+    window.AndroidDSP.setLimiter(true, state.lim);
+  }
+
+  // Attach touch/mouse drag to console faders
+  document.querySelectorAll('.fader-track').forEach(track => {
+    const id = track.dataset.id;
+    const min = parseFloat(track.dataset.min);
+    const max = parseFloat(track.dataset.max);
+    updateFaderVisual(id, state[id], min, max);
+
+    const handleMove = (clientY) => {
+      const rect = track.getBoundingClientRect();
+      let ratio = 1 - ((clientY - rect.top) / rect.height);
+      ratio = Math.max(0, Math.min(1, ratio));
+      const val = min + ratio * (max - min);
+      state[id] = val;
+      updateFaderVisual(id, val, min, max);
+      if (id === 'sub') {
+        eqValues[5] = val;
+        updateEqBand(5, val);
+      }
+      syncAndroid();
+    };
+
+    track.addEventListener('touchmove', e => {
+      e.preventDefault();
+      handleMove(e.touches[0].clientY);
+    }, { passive: false });
+    track.addEventListener('touchstart', e => {
+      handleMove(e.touches[0].clientY);
+    }, { passive: true });
+  });
+
+  function updateEqBand(idx, val) {
+    eqValues[idx] = val;
+    const pct = ((val + 12) / 24) * 100;
+    const topPct = 90 - (pct * 0.8);
+    document.getElementById('eq-cap-' + idx).style.top = topPct + '%';
+    document.getElementById('eq-val-' + idx).textContent = (val > 0 ? '+' : '') + val.toFixed(1);
+    if (window.AndroidDSP) {
+      window.AndroidDSP.setEqBand(idx, val);
+    }
+  }
+
+  document.querySelectorAll('.eq-track').forEach(track => {
+    const idx = parseInt(track.dataset.eq);
+    const handleEq = (clientY) => {
+      const rect = track.getBoundingClientRect();
+      let ratio = 1 - ((clientY - rect.top) / rect.height);
+      ratio = Math.max(0, Math.min(1, ratio));
+      const val = -12 + ratio * 24;
+      updateEqBand(idx, val);
+    };
+    track.addEventListener('touchmove', e => {
+      e.preventDefault();
+      handleEq(e.touches[0].clientY);
+    }, { passive: false });
+  });
+
+  function toggleBypass() {
+    state.dspOn = !state.dspOn;
+    const btn = document.getElementById('btnBypass');
+    const st = document.getElementById('statusText');
+    if (state.dspOn) {
+      btn.textContent = 'DSP ON';
+      btn.classList.remove('off');
+      st.textContent = '● SYSTEM AUDIO HOOK AKTIF (SEMUA APLIKASI)';
+      st.style.color = '#7ee787';
+    } else {
+      btn.textContent = 'BYPASS';
+      btn.classList.add('off');
+      st.textContent = '○ BYPASS (SUARA ASLI HP)';
+      st.style.color = '#f87171';
+    }
+    if (window.AndroidDSP) window.AndroidDSP.setGlobalBypass(state.dspOn);
+  }
+
+  function applyPreset(type) {
+    for (let i = 0; i < 31; i++) updateEqBand(i, 0);
+    if (type === 'vokal') {
+      updateEqBand(11, 2.5); // 250Hz warm
+      updateEqBand(17, 3.5); // 1kHz
+      updateEqBand(20, 4.0); // 2kHz
+      updateEqBand(23, 3.0); // 4kHz
+      state.lo = 25; state.proc = 45;
+    } else if (type === 'dangdut') {
+      updateEqBand(4, 4.5);  // 50Hz
+      updateEqBand(6, 5.0);  // 80Hz kendang
+      updateEqBand(14, -2.0);// 500Hz clean
+      updateEqBand(21, 3.5); // 2.5kHz
+      updateEqBand(27, 4.5); // 10kHz
+      state.lo = 45; state.proc = 50;
+    } else if (type === 'horeg') {
+      updateEqBand(3, 6.0);  // 40Hz
+      updateEqBand(4, 6.5);  // 50Hz
+      updateEqBand(5, 5.0);  // 63Hz
+      updateEqBand(28, 4.0); // 12.5kHz
+      state.lo = 60; state.proc = 40;
+    } else {
+      state.lo = 0; state.proc = 0;
+    }
+    updateFaderVisual('lo', state.lo, 0, 100);
+    updateFaderVisual('proc', state.proc, 0, 100);
+    syncAndroid();
+  }
+
+  function openYouTube() {
+    if (window.AndroidDSP) window.AndroidDSP.openExternalYouTube();
+  }
+
+  setTimeout(syncAndroid, 500);
+</script>
+</body>
+</html>
