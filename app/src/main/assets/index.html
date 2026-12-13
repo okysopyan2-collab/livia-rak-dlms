@@ -263,61 +263,6 @@
     border-color: #ef4444;
     color: #fff;
   }
-  .eq-scroll {
-    display: flex;
-    overflow-x: auto;
-    gap: 6px;
-    padding-bottom: 6px;
-  }
-  .eq-band {
-    min-width: 34px;
-    background: #11151d;
-    border: 1px solid #242c3d;
-    border-radius: 4px;
-    padding: 4px 2px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .eq-freq {
-    font-size: 9px;
-    color: #94a3b8;
-    font-weight: 700;
-  }
-  .eq-db {
-    font-size: 9px;
-    color: #38bdf8;
-    margin-bottom: 4px;
-  }
-  .eq-track {
-    position: relative;
-    width: 26px;
-    height: 105px;
-    background: #07090d;
-    border-radius: 3px;
-    touch-action: none;
-  }
-  .eq-cap {
-    position: absolute;
-    left: 2px;
-    right: 2px;
-    height: 16px;
-    background: linear-gradient(180deg, #64748b, #334155);
-    border: 1px solid #94a3b8;
-    border-radius: 2px;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-  .eq-cap::after {
-    content: "";
-    position: absolute;
-    left: 2px;
-    right: 2px;
-    top: 50%;
-    height: 2px;
-    background: #fff;
-    transform: translateY(-50%);
-  }
   .preset-bar {
     display: flex;
     gap: 6px;
@@ -509,7 +454,7 @@
   <button class="tab-btn" id="tabBtnEq30" onclick="switchTab('eq30')">EQ 30 L/R</button>
 </div>
 
-<!-- TAB 1: CONSOLE MIXER & EQ -->
+<!-- TAB 1: CONSOLE MIXER -->
 <div class="tab-panel active" id="panel-mixer">
   <div class="rack-unit">
     <div class="unit-label">
@@ -603,14 +548,6 @@
       <button class="btn-preset" onclick="applyPreset('dangdut')">LIVE SOUND / DANGDUT</button>
       <button class="btn-preset" onclick="applyPreset('horeg')">SUB HOREG CLEAN</button>
     </div>
-  </div>
-
-  <div class="rack-unit">
-    <div class="unit-label">
-      <span>31-BAND GRAPHIC EQUALIZER (GESER KIRI / KANAN)</span>
-      <span>±12 dB</span>
-    </div>
-    <div class="eq-scroll" id="eqContainer"></div>
   </div>
 </div>
 
@@ -715,11 +652,6 @@
     volR: 0
   };
 
-  const freqs = [
-    "20","25","31.5","40","50","63","80","100","125","160",
-    "200","250","315","400","500","630","800","1k","1.25k","1.6k",
-    "2k","2.5k","3.15k","4k","5k","6.3k","8k","10k","12.5k","16k","20k"
-  ];
   const eqValues = new Array(31).fill(0);
 
   const freqs30 = [
@@ -820,21 +752,6 @@
     }
   }, 85);
 
-  const eqContainer = document.getElementById('eqContainer');
-  freqs.forEach((f, idx) => {
-    const band = document.createElement('div');
-    band.className = 'eq-band';
-    band.innerHTML = `
-      <div class="eq-freq">${f}</div>
-      <div class="eq-db" id="eq-val-${idx}">0.0</div>
-      <div class="eq-track" data-eq="${idx}">
-        <div class="fader-slot"></div>
-        <div class="eq-cap" id="eq-cap-${idx}" style="top:50%"></div>
-      </div>
-    `;
-    eqContainer.appendChild(band);
-  });
-
   function updateFaderVisual(id, val, min, max) {
     const pct = ((val - min) / (max - min)) * 100;
     const topPct = 90 - (pct * 0.8);
@@ -857,12 +774,6 @@
 
   function updateEqBand(idx, val, pushNative = true) {
     eqValues[idx] = val;
-    const pct = ((val + 12) / 24) * 100;
-    const topPct = 90 - (pct * 0.8);
-    const cap = document.getElementById('eq-cap-' + idx);
-    const lbl = document.getElementById('eq-val-' + idx);
-    if (cap) cap.style.top = topPct + '%';
-    if (lbl) lbl.textContent = (val > 0 ? '+' : '') + val.toFixed(1);
     if (pushNative && window.AndroidDSP) {
       window.AndroidDSP.setEqBand(idx, val);
     }
@@ -937,8 +848,6 @@
 
   function bindSideVolFader(side) {
     const track = document.getElementById(side === 'L' ? 'trackVolL' : 'trackVolR');
-    const cap = document.getElementById(side === 'L' ? 'capVolL' : 'capVolR');
-    const lbl = document.getElementById(side === 'L' ? 'lblVolL' : 'lblVolR');
 
     const updateSide = (val) => {
       if (side === 'L') {
@@ -949,9 +858,9 @@
         if (state.linkLR) state.volL = val;
       }
       [
-        ['L', state.volL, document.getElementById('capVolL'), document.getElementById('lblVolL')],
-        ['R', state.volR, document.getElementById('capVolR'), document.getElementById('lblVolR')]
-      ].forEach(([, v, cEl, lEl]) => {
+        [state.volL, document.getElementById('capVolL'), document.getElementById('lblVolL')],
+        [state.volR, document.getElementById('capVolR'), document.getElementById('lblVolR')]
+      ].forEach(([v, cEl, lEl]) => {
         const pct = ((v + 24) / 30) * 100;
         if (cEl) cEl.style.top = (90 - pct * 0.8) + '%';
         if (lEl) lEl.textContent = (v > 0 ? '+' : '') + v.toFixed(1);
@@ -1157,25 +1066,6 @@
     }, { passive: false });
     track.addEventListener('touchstart', e => {
       handleMove(e.touches[0].clientY);
-    }, { passive: true });
-  });
-
-  document.querySelectorAll('.eq-track').forEach(track => {
-    const idx = parseInt(track.dataset.eq);
-    const handleEq = (clientY) => {
-      const rect = track.getBoundingClientRect();
-      let ratio = 1 - ((clientY - rect.top) / rect.height);
-      ratio = Math.max(0, Math.min(1, ratio));
-      const val = -12 + ratio * 24;
-      updateEqBand(idx, val);
-      pulseVuOnTouch(45);
-    };
-    track.addEventListener('touchmove', e => {
-      e.preventDefault();
-      handleEq(e.touches[0].clientY);
-    }, { passive: false });
-    track.addEventListener('touchstart', e => {
-      handleEq(e.touches[0].clientY);
     }, { passive: true });
   });
 
