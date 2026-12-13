@@ -66,7 +66,7 @@
   }
   .tab-bar {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
     margin-bottom: 8px;
   }
@@ -74,11 +74,11 @@
     background: #131822;
     border: 1px solid #2b3548;
     color: #94a3b8;
-    padding: 8px;
+    padding: 8px 4px;
     border-radius: 5px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     cursor: pointer;
   }
   .tab-btn.active {
@@ -322,6 +322,7 @@
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
+    align-items: center;
   }
   .btn-preset {
     background: #1e293b;
@@ -332,6 +333,159 @@
     border-radius: 4px;
     font-weight: 700;
     cursor: pointer;
+  }
+  .btn-preset.link-active {
+    background: #14532d;
+    border-color: #22c55e;
+    color: #86efac;
+  }
+  .stereo-eq-layout {
+    display: grid;
+    grid-template-columns: 54px 1fr 54px;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .side-vol-box {
+    background: #10141c;
+    border: 1px solid #283246;
+    border-radius: 5px;
+    padding: 6px 3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .side-vol-title {
+    font-size: 9px;
+    font-weight: 800;
+    color: #ffae00;
+    text-align: center;
+  }
+  .side-vol-val {
+    font-size: 9px;
+    font-weight: 700;
+    color: #38bdf8;
+    margin: 2px 0;
+  }
+  .side-fader-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 170px;
+  }
+  .side-track {
+    position: relative;
+    width: 24px;
+    height: 162px;
+    background: #07090d;
+    border: 1px solid #283142;
+    border-radius: 4px;
+    touch-action: none;
+  }
+  .side-cap {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 18px;
+    background: linear-gradient(180deg, #cbd5e1, #475569 50%, #1e293b);
+    border: 1px solid #e2e8f0;
+    border-radius: 2px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .side-cap::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 2px;
+    background: #fff;
+    transform: translateY(-50%);
+  }
+  .stereo-banks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ch-bank {
+    background: #10141c;
+    border: 1px solid #252e40;
+    border-radius: 5px;
+    padding: 5px;
+  }
+  .ch-bank-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    font-weight: 800;
+    color: #94a3b8;
+    margin-bottom: 4px;
+  }
+  .ch-bank-badge-l {
+    color: #38bdf8;
+  }
+  .ch-bank-badge-r {
+    color: #f59e0b;
+  }
+  .stereo-band-strip {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    padding-bottom: 4px;
+  }
+  .s-band {
+    min-width: 28px;
+    background: #0c0f16;
+    border: 1px solid #1f2737;
+    border-radius: 3px;
+    padding: 3px 1px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .s-val {
+    font-size: 8px;
+    color: #7ee787;
+    font-weight: 700;
+  }
+  .s-track {
+    position: relative;
+    width: 20px;
+    height: 68px;
+    background: #06080c;
+    border-radius: 2px;
+    margin: 3px 0;
+    touch-action: none;
+  }
+  .s-cap {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    height: 12px;
+    background: linear-gradient(180deg, #94a3b8, #334155);
+    border: 1px solid #cbd5e1;
+    border-radius: 2px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .s-cap::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 2px;
+    background: #fff;
+    transform: translateY(-50%);
+  }
+  .s-freq {
+    font-size: 8px;
+    color: #94a3b8;
+    font-weight: 700;
   }
 </style>
 </head>
@@ -350,13 +504,13 @@
 
 <!-- NAVIGASI TAB -->
 <div class="tab-bar">
-  <button class="tab-btn active" id="tabBtnMixer" onclick="switchTab('mixer')">CONSOLE MIXER & EQ</button>
+  <button class="tab-btn active" id="tabBtnMixer" onclick="switchTab('mixer')">CONSOLE MIXER</button>
   <button class="tab-btn" id="tabBtnDlms" onclick="switchTab('dlms')">DLMS 5WAY + SUB</button>
+  <button class="tab-btn" id="tabBtnEq30" onclick="switchTab('eq30')">EQ 30 L/R</button>
 </div>
 
 <!-- TAB 1: CONSOLE MIXER & EQ -->
 <div class="tab-panel active" id="panel-mixer">
-  <!-- MASTER & CONSOLE MIXER -->
   <div class="rack-unit">
     <div class="unit-label">
       <span>MASTER CONSOLE MIXER & DYNAMICS</span>
@@ -411,7 +565,6 @@
     </div>
   </div>
 
-  <!-- BBE SONIC MAXIMIZER -->
   <div class="rack-unit">
     <div class="unit-label">
       <span>BBE SONIC MAXIMIZER</span>
@@ -441,7 +594,6 @@
     </div>
   </div>
 
-  <!-- PRESET CEPAT -->
   <div class="rack-unit">
     <div class="unit-label"><span>PRESET KARAKTER SUARA</span></div>
     <div class="preset-bar">
@@ -453,7 +605,6 @@
     </div>
   </div>
 
-  <!-- 31-BAND GRAPHIC EQ -->
   <div class="rack-unit">
     <div class="unit-label">
       <span>31-BAND GRAPHIC EQUALIZER (GESER KIRI / KANAN)</span>
@@ -486,6 +637,70 @@
   </div>
 </div>
 
+<!-- TAB 3: EQ 30 L/R -->
+<div class="tab-panel" id="panel-eq30">
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>DIGITAL SOUND CONSOLE — EQ 30 BAND L/R</span>
+      <span>±12 dB</span>
+    </div>
+    <div class="preset-bar">
+      <button class="btn-preset link-active" id="btnLinkLR" onclick="toggleLinkLR()">LINK L/R: ON</button>
+      <button class="btn-preset" onclick="applyEq30Preset('halus')">HALUS & DETAIL L/R</button>
+      <button class="btn-preset" onclick="applyEq30Preset('flat')">FLAT L/R</button>
+    </div>
+  </div>
+
+  <div class="rack-unit">
+    <div class="stereo-eq-layout">
+      <!-- L VOL -->
+      <div class="side-vol-box">
+        <div class="side-vol-title">L VOL</div>
+        <div class="side-vol-val" id="lblVolL">0.0</div>
+        <div class="side-fader-row">
+          <div class="side-track" id="trackVolL">
+            <div class="fader-slot"></div>
+            <div class="side-cap" id="capVolL"></div>
+          </div>
+          <div class="vu-meter" id="vu-stereo-l"></div>
+        </div>
+      </div>
+
+      <!-- 30 BAND L & R -->
+      <div class="stereo-banks">
+        <div class="ch-bank">
+          <div class="ch-bank-head">
+            <span class="ch-bank-badge-l">● L — 30 BAND</span>
+            <span>25 Hz – 20 kHz</span>
+          </div>
+          <div class="stereo-band-strip" id="eq30LeftStrip"></div>
+        </div>
+
+        <div class="ch-bank">
+          <div class="ch-bank-head">
+            <span class="ch-bank-badge-r">● R — 30 BAND</span>
+            <span>25 Hz – 20 kHz</span>
+          </div>
+          <div class="stereo-band-strip" id="eq30RightStrip"></div>
+        </div>
+      </div>
+
+      <!-- R VOL -->
+      <div class="side-vol-box">
+        <div class="side-vol-title">R VOL</div>
+        <div class="side-vol-val" id="lblVolR">0.0</div>
+        <div class="side-fader-row">
+          <div class="vu-meter" id="vu-stereo-r"></div>
+          <div class="side-track" id="trackVolR">
+            <div class="fader-slot"></div>
+            <div class="side-cap" id="capVolR"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   const state = {
     gain: -2,
@@ -494,7 +709,10 @@
     sub: 0,
     lo: 20,
     proc: 25,
-    dspOn: true
+    dspOn: true,
+    linkLR: true,
+    volL: 0,
+    volR: 0
   };
 
   const freqs = [
@@ -503,6 +721,14 @@
     "2k","2.5k","3.15k","4k","5k","6.3k","8k","10k","12.5k","16k","20k"
   ];
   const eqValues = new Array(31).fill(0);
+
+  const freqs30 = [
+    "25","31","40","50","63","80","100","125","160","200",
+    "250","315","400","500","630","800","1k","1.3k","1.6k","2k",
+    "2.5k","3.2k","4k","5k","6.3k","8k","10k","12.5k","16k","20k"
+  ];
+  const eq30L = new Array(30).fill(0);
+  const eq30R = new Array(30).fill(0);
 
   const dlmsWays = [
     { id: 'way_sub',  name: 'SUB',      xover: '20-63Hz',    bands: [0,1,2,3,4,5],          gain: 1.5, delay: 0.0, mute: false },
@@ -518,15 +744,18 @@
   let lastTouchTime = 0;
 
   function switchTab(tab) {
-    const isMixer = tab === 'mixer';
-    document.getElementById('tabBtnMixer').classList.toggle('active', isMixer);
-    document.getElementById('tabBtnDlms').classList.toggle('active', !isMixer);
-    document.getElementById('panel-mixer').classList.toggle('active', isMixer);
-    document.getElementById('panel-dlms').classList.toggle('active', !isMixer);
+    document.getElementById('tabBtnMixer').classList.toggle('active', tab === 'mixer');
+    document.getElementById('tabBtnDlms').classList.toggle('active', tab === 'dlms');
+    document.getElementById('tabBtnEq30').classList.toggle('active', tab === 'eq30');
+
+    document.getElementById('panel-mixer').classList.toggle('active', tab === 'mixer');
+    document.getElementById('panel-dlms').classList.toggle('active', tab === 'dlms');
+    document.getElementById('panel-eq30').classList.toggle('active', tab === 'eq30');
   }
 
   function buildVu(id) {
     const el = document.getElementById(id);
+    if (!el) return;
     el.innerHTML = '';
     for (let i = 0; i < 12; i++) {
       const led = document.createElement('div');
@@ -534,14 +763,20 @@
       el.appendChild(led);
     }
   }
-  buildVu('vu-l');
-  buildVu('vu-r');
+  ['vu-l', 'vu-r', 'vu-stereo-l', 'vu-stereo-r'].forEach(buildVu);
 
   function renderVuLeds(level) {
     currentVuLevel = Math.max(0, Math.min(100, Number(level) || 0));
     const litCount = Math.round((currentVuLevel / 100) * 12);
-    ['vu-l', 'vu-r'].forEach((id, idx) => {
-      const leds = document.getElementById(id).children;
+    [
+      ['vu-l', 0],
+      ['vu-r', 1],
+      ['vu-stereo-l', 0],
+      ['vu-stereo-r', 1]
+    ].forEach(([id, idx]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const leds = el.children;
       const offset = idx === 1 ? Math.max(0, litCount - 1) : litCount;
       for (let i = 0; i < 12; i++) {
         leds[i].className = 'vu-led';
@@ -614,7 +849,8 @@
 
   function syncAndroid() {
     if (!window.AndroidDSP) return;
-    window.AndroidDSP.setMaster(state.gain, state.master);
+    const avgSide = (state.volL + state.volR) / 2;
+    window.AndroidDSP.setMaster(state.gain, state.master + avgSide);
     window.AndroidDSP.setBbe(state.lo, state.proc);
     window.AndroidDSP.setLimiter(true, state.lim);
   }
@@ -630,6 +866,149 @@
     if (pushNative && window.AndroidDSP) {
       window.AndroidDSP.setEqBand(idx, val);
     }
+  }
+
+  function mapEq30To31(idx30) {
+    return Math.min(30, Math.round((idx30 / 29) * 30));
+  }
+
+  function setEq30Value(ch, idx, val) {
+    const clamped = Math.max(-12, Math.min(12, val));
+    if (ch === 'L') {
+      eq30L[idx] = clamped;
+      if (state.linkLR) eq30R[idx] = clamped;
+    } else {
+      eq30R[idx] = clamped;
+      if (state.linkLR) eq30L[idx] = clamped;
+    }
+
+    renderEq30Band('L', idx, eq30L[idx]);
+    renderEq30Band('R', idx, eq30R[idx]);
+
+    const mapped31 = mapEq30To31(idx);
+    const combined = (eq30L[idx] + eq30R[idx]) / 2;
+    updateEqBand(mapped31, combined, true);
+  }
+
+  function renderEq30Band(ch, idx, val) {
+    const pct = ((val + 12) / 24) * 100;
+    const topPct = 88 - (pct * 0.76);
+    const cap = document.getElementById(`s-cap-${ch}-${idx}`);
+    const lbl = document.getElementById(`s-val-${ch}-${idx}`);
+    if (cap) cap.style.top = topPct + '%';
+    if (lbl) lbl.textContent = (val > 0 ? '+' : '') + val.toFixed(1);
+  }
+
+  function buildEq30Strip(ch, containerId) {
+    const strip = document.getElementById(containerId);
+    strip.innerHTML = '';
+    freqs30.forEach((f, idx) => {
+      const band = document.createElement('div');
+      band.className = 's-band';
+      band.innerHTML = `
+        <div class="s-val" id="s-val-${ch}-${idx}">0.0</div>
+        <div class="s-track" id="s-track-${ch}-${idx}">
+          <div class="fader-slot"></div>
+          <div class="s-cap" id="s-cap-${ch}-${idx}" style="top:50%"></div>
+        </div>
+        <div class="s-freq">${f}</div>
+      `;
+      strip.appendChild(band);
+
+      const track = document.getElementById(`s-track-${ch}-${idx}`);
+      const moveBand = (clientY) => {
+        const rect = track.getBoundingClientRect();
+        let ratio = 1 - ((clientY - rect.top) / rect.height);
+        ratio = Math.max(0, Math.min(1, ratio));
+        const val = -12 + ratio * 24;
+        setEq30Value(ch, idx, val);
+        pulseVuOnTouch(40);
+      };
+
+      track.addEventListener('touchmove', e => {
+        e.preventDefault();
+        moveBand(e.touches[0].clientY);
+      }, { passive: false });
+      track.addEventListener('touchstart', e => {
+        moveBand(e.touches[0].clientY);
+      }, { passive: true });
+    });
+  }
+
+  function bindSideVolFader(side) {
+    const track = document.getElementById(side === 'L' ? 'trackVolL' : 'trackVolR');
+    const cap = document.getElementById(side === 'L' ? 'capVolL' : 'capVolR');
+    const lbl = document.getElementById(side === 'L' ? 'lblVolL' : 'lblVolR');
+
+    const updateSide = (val) => {
+      if (side === 'L') {
+        state.volL = val;
+        if (state.linkLR) state.volR = val;
+      } else {
+        state.volR = val;
+        if (state.linkLR) state.volL = val;
+      }
+      [
+        ['L', state.volL, document.getElementById('capVolL'), document.getElementById('lblVolL')],
+        ['R', state.volR, document.getElementById('capVolR'), document.getElementById('lblVolR')]
+      ].forEach(([, v, cEl, lEl]) => {
+        const pct = ((v + 24) / 30) * 100;
+        if (cEl) cEl.style.top = (90 - pct * 0.8) + '%';
+        if (lEl) lEl.textContent = (v > 0 ? '+' : '') + v.toFixed(1);
+      });
+      syncAndroid();
+      pulseVuOnTouch(35);
+    };
+
+    const moveVol = (clientY) => {
+      const rect = track.getBoundingClientRect();
+      let ratio = 1 - ((clientY - rect.top) / rect.height);
+      ratio = Math.max(0, Math.min(1, ratio));
+      const val = -24 + ratio * 30;
+      updateSide(val);
+    };
+
+    track.addEventListener('touchmove', e => {
+      e.preventDefault();
+      moveVol(e.touches[0].clientY);
+    }, { passive: false });
+    track.addEventListener('touchstart', e => {
+      moveVol(e.touches[0].clientY);
+    }, { passive: true });
+
+    updateSide(0);
+  }
+
+  function toggleLinkLR() {
+    state.linkLR = !state.linkLR;
+    const btn = document.getElementById('btnLinkLR');
+    btn.textContent = `LINK L/R: ${state.linkLR ? 'ON' : 'OFF'}`;
+    btn.classList.toggle('link-active', state.linkLR);
+    if (state.linkLR) {
+      for (let i = 0; i < 30; i++) {
+        eq30R[i] = eq30L[i];
+        renderEq30Band('R', i, eq30R[i]);
+      }
+    }
+  }
+
+  function applyEq30Preset(mode) {
+    for (let i = 0; i < 30; i++) {
+      let v = 0;
+      if (mode === 'halus') {
+        if (i >= 2 && i <= 4) v = 1.5;
+        else if (i >= 10 && i <= 13) v = -0.8;
+        else if (i >= 16 && i <= 20) v = 1.2;
+        else if (i >= 22 && i <= 25) v = 1.8;
+        else if (i >= 26 && i <= 29) v = 1.2;
+      }
+      eq30L[i] = v;
+      eq30R[i] = v;
+      renderEq30Band('L', i, v);
+      renderEq30Band('R', i, v);
+      updateEqBand(mapEq30To31(i), v, true);
+    }
+    pulseVuOnTouch(50);
   }
 
   function applyWayToEq(way) {
@@ -866,6 +1245,10 @@
     if (window.AndroidDSP) window.AndroidDSP.openExternalYouTube();
   }
 
+  buildEq30Strip('L', 'eq30LeftStrip');
+  buildEq30Strip('R', 'eq30RightStrip');
+  bindSideVolFader('L');
+  bindSideVolFader('R');
   buildDlmsWays();
   setTimeout(syncAndroid, 500);
 </script>
