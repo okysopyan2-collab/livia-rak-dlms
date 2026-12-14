@@ -24,20 +24,27 @@ public class AudioDspService extends Service {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (pm != null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LiviaDLMS::AudioWakeLock");
-            wakeLock.acquire();
+            wakeLock.setReferenceCounted(false);
+            if (!wakeLock.isHeld()) {
+                wakeLock.acquire();
+            }
         }
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         Intent openIntent = new Intent(this, MainActivity.class);
+        openIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
         PendingIntent pendingIntent = PendingIntent.getActivity(
-                this, 0, openIntent,
+                this,
+                0,
+                openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("LIVIA RAK DLMS — Console Mixer Aktif")
+                .setContentTitle("LIVIA RAK DLMS - Console Mixer Aktif")
                 .setContentText("Global Audio DSP & Limiter berjalan di latar belakang")
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentIntent(pendingIntent)
