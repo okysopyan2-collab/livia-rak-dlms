@@ -825,7 +825,7 @@
       <span>6 PATH</span>
     </div>
     <div class="preset-bar">
-      <button class="btn-preset" onclick="applyDlmsPreset('balanced')">HALUS & DETAIL 5-WAY</button>
+      <button class="btn-preset" onclick="applyDlmsPreset('balanced')">TEBAL SUB & LOW 5-WAY</button>
       <button class="btn-preset" onclick="applyDlmsPreset('festival')">FESTIVAL SUB + CLARITY</button>
       <button class="btn-preset" onclick="applyDlmsPreset('reset')">RESET WAYS</button>
     </div>
@@ -849,7 +849,7 @@
     </div>
     <div class="preset-bar">
       <button class="btn-preset" onclick="applyXoverPreset('standard')">STANDARD 6-WAY</button>
-      <button class="btn-preset" onclick="applyXoverPreset('subheavy')">DEEP SUB CUT (80Hz)</button>
+      <button class="btn-preset" onclick="applyXoverPreset('subheavy')">DEEP SUB CUT (85Hz)</button>
       <button class="btn-preset" onclick="applyXoverPreset('vocal')">VOCAL WIDE CLARITY</button>
     </div>
   </div>
@@ -872,7 +872,7 @@
     </div>
     <div class="preset-bar">
       <button class="btn-preset link-active" id="btnLinkLR" onclick="toggleLinkLR()">LINK L/R: ON</button>
-      <button class="btn-preset" onclick="applyEq30Preset('halus')">HALUS & DETAIL L/R</button>
+      <button class="btn-preset" onclick="applyEq30Preset('halus')">TEBAL SUB & LOW L/R</button>
       <button class="btn-preset" onclick="applyEq30Preset('flat')">FLAT L/R</button>
     </div>
   </div>
@@ -933,10 +933,10 @@
 
   const consoleStrips = [
     { id: 'gain', name: 'GAIN',  color: '#38bdf8', min: -24, max: 6,  val: -2.0, on: true, bands: [] },
-    { id: 'low',  name: 'LOW',   color: '#4ade80', min: -12, max: 12, val: 0.5,  on: true, bands: [6,7,8,9] },
-    { id: 'mid',  name: 'MID',   color: '#38bdf8', min: -12, max: 12, val: 1.0,  on: true, bands: [16,17,18,19,20] },
-    { id: 'high', name: 'HIGH',  color: '#c084fc', min: -12, max: 12, val: 1.5,  on: true, bands: [26,27,28,29,30] },
-    { id: 'bass', name: 'BASS',  color: '#fb923c', min: -12, max: 12, val: 2.0,  on: true, bands: [1,2,3,4,5] },
+    { id: 'low',  name: 'LOW',   color: '#4ade80', min: -12, max: 12, val: 3.5,  on: true, bands: [5,6,7,8,9,10] },
+    { id: 'mid',  name: 'MID',   color: '#38bdf8', min: -12, max: 12, val: 0.5,  on: true, bands: [16,17,18,19,20] },
+    { id: 'high', name: 'HIGH',  color: '#c084fc', min: -12, max: 12, val: 1.0,  on: true, bands: [26,27,28,29,30] },
+    { id: 'bass', name: 'BASS',  color: '#fb923c', min: -12, max: 12, val: 4.5,  on: true, bands: [0,1,2,3,4,5,6] },
     { id: 'lvol', name: 'L VOL', color: '#facc15', min: -24, max: 6,  val: 0.0,  on: true, bands: [] },
     { id: 'rvol', name: 'R VOL', color: '#facc15', min: -24, max: 6,  val: 0.0,  on: true, bands: [] },
     { id: 'main', name: 'MAIN',  color: '#f87171', min: -24, max: 3,  val: 0.0,  on: true, bands: [] }
@@ -959,11 +959,11 @@
 
   const slopeOptions = ['LR 12dB', 'LR 24dB', 'BW 18dB', 'LR 48dB'];
   const dlmsWays = [
-    { id: 'way_sub',  name: 'SUB',      hpf: 25,   lpf: 70,    slopeIdx: 1, bands: [0,1,2,3,4,5],       gain: 1.5,  delay: 0.0, mute: false },
-    { id: 'way_low',  name: 'LOW',      hpf: 75,   lpf: 180,   slopeIdx: 1, bands: [6,7,8,9],           gain: 0.0,  delay: 1.2, mute: false },
-    { id: 'way_lmid', name: 'LOW-MID',  hpf: 185,  lpf: 700,   slopeIdx: 1, bands: [10,11,12,13,14,15], gain: -0.5, delay: 0.8, mute: false },
-    { id: 'way_mid',  name: 'MID',      hpf: 720,  lpf: 2800,  slopeIdx: 1, bands: [16,17,18,19,20,21], gain: 1.0,  delay: 0.4, mute: false },
-    { id: 'way_hmid', name: 'HIGH-MID', hpf: 2850, lpf: 9000,  slopeIdx: 1, bands: [22,23,24,25,26,27], gain: 1.5,  delay: 0.2, mute: false },
+    { id: 'way_sub',  name: 'SUB',      hpf: 20,   lpf: 85,    slopeIdx: 1, bands: [0,1,2,3,4,5,6],     gain: 4.5,  delay: 0.0, mute: false },
+    { id: 'way_low',  name: 'LOW',      hpf: 80,   lpf: 220,   slopeIdx: 1, bands: [6,7,8,9,10],        gain: 3.5,  delay: 1.2, mute: false },
+    { id: 'way_lmid', name: 'LOW-MID',  hpf: 225,  lpf: 700,   slopeIdx: 1, bands: [11,12,13,14,15],    gain: 0.0,  delay: 0.8, mute: false },
+    { id: 'way_mid',  name: 'MID',      hpf: 720,  lpf: 2800,  slopeIdx: 1, bands: [16,17,18,19,20,21], gain: 0.5,  delay: 0.4, mute: false },
+    { id: 'way_hmid', name: 'HIGH-MID', hpf: 2850, lpf: 9000,  slopeIdx: 1, bands: [22,23,24,25,26,27], gain: 1.0,  delay: 0.2, mute: false },
     { id: 'way_high', name: 'HIGH',     hpf: 9200, lpf: 20000, slopeIdx: 1, bands: [28,29,30],          gain: 1.0,  delay: 0.0, mute: false }
   ];
 
@@ -1133,7 +1133,7 @@
     const isMutedLow = (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5);
     const totalOut = isMutedLow ? -36 : Math.max(-36, Math.min(6, sideAvg + mainGain));
     window.AndroidDSP.setMaster(isMutedLow ? -36 : inGain, totalOut);
-    window.AndroidDSP.setBbe(isMutedLow ? 0 : 35, isMutedLow ? 0 : 40);
+    window.AndroidDSP.setBbe(isMutedLow ? 0 : 55, isMutedLow ? 0 : 35);
     window.AndroidDSP.setLimiter(true, -3.0);
   }
 
@@ -1408,20 +1408,20 @@
 
   function applyDlmsPreset(mode) {
     if (mode === 'festival') {
-      dlmsWays[0].gain = 4.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
-      dlmsWays[1].gain = 2.0; dlmsWays[1].delay = 1.5; dlmsWays[1].mute = false;
-      dlmsWays[2].gain = -1.0; dlmsWays[2].delay = 1.0; dlmsWays[2].mute = false;
-      dlmsWays[3].gain = 1.5; dlmsWays[3].delay = 0.5; dlmsWays[3].mute = false;
-      dlmsWays[4].gain = 2.5; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
-      dlmsWays[5].gain = 3.0; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
+      dlmsWays[0].gain = 6.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
+      dlmsWays[1].gain = 4.5; dlmsWays[1].delay = 1.5; dlmsWays[1].mute = false;
+      dlmsWays[2].gain = -0.5; dlmsWays[2].delay = 1.0; dlmsWays[2].mute = false;
+      dlmsWays[3].gain = 1.0; dlmsWays[3].delay = 0.5; dlmsWays[3].mute = false;
+      dlmsWays[4].gain = 2.0; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
+      dlmsWays[5].gain = 2.5; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
     } else if (mode === 'reset') {
       dlmsWays.forEach(w => { w.gain = 0; w.delay = 0; w.mute = false; });
     } else {
-      dlmsWays[0].gain = 1.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
-      dlmsWays[1].gain = 0.0; dlmsWays[1].delay = 1.2; dlmsWays[1].mute = false;
-      dlmsWays[2].gain = -0.5; dlmsWays[2].delay = 0.8; dlmsWays[2].mute = false;
-      dlmsWays[3].gain = 1.0; dlmsWays[3].delay = 0.4; dlmsWays[3].mute = false;
-      dlmsWays[4].gain = 1.5; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
+      dlmsWays[0].gain = 4.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
+      dlmsWays[1].gain = 3.5; dlmsWays[1].delay = 1.2; dlmsWays[1].mute = false;
+      dlmsWays[2].gain = 0.0; dlmsWays[2].delay = 0.8; dlmsWays[2].mute = false;
+      dlmsWays[3].gain = 0.5; dlmsWays[3].delay = 0.4; dlmsWays[3].mute = false;
+      dlmsWays[4].gain = 1.0; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
       dlmsWays[5].gain = 1.0; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
     }
     dlmsWays.forEach((w, idx) => {
@@ -1503,9 +1503,9 @@
 
   function applyXoverPreset(mode) {
     const presets = {
-      standard: [[25,70],[75,180],[185,700],[720,2800],[2850,9000],[9200,20000]],
-      subheavy: [[25,85],[90,220],[225,800],[820,3000],[3050,9500],[9600,20000]],
-      vocal:    [[30,65],[70,160],[165,650],[670,3200],[3250,10000],[10200,20000]]
+      standard: [[20,85],[80,220],[225,700],[720,2800],[2850,9000],[9200,20000]],
+      subheavy: [[20,95],[90,250],[255,800],[820,3000],[3050,9500],[9600,20000]],
+      vocal:    [[25,75],[80,180],[185,650],[670,3200],[3250,10000],[10200,20000]]
     };
     const chosen = presets[mode] || presets.standard;
     dlmsWays.forEach((way, idx) => {
@@ -1661,11 +1661,11 @@
     for (let i = 0; i < 30; i++) {
       let v = 0;
       if (mode === 'halus') {
-        if (i >= 2 && i <= 4) v = 1.5;
-        else if (i >= 10 && i <= 13) v = -0.8;
-        else if (i >= 16 && i <= 20) v = 1.2;
-        else if (i >= 22 && i <= 25) v = 1.8;
-        else if (i >= 26 && i <= 29) v = 1.2;
+        if (i >= 0 && i <= 8) v = 4.5;
+        else if (i >= 10 && i <= 13) v = -0.5;
+        else if (i >= 16 && i <= 20) v = 0.8;
+        else if (i >= 22 && i <= 25) v = 1.2;
+        else if (i >= 26 && i <= 29) v = 1.0;
       }
       eq30L[i] = v;
       eq30R[i] = v;
