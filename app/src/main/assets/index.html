@@ -258,19 +258,21 @@
 
   .console-strips-row {
     display: grid;
-    grid-template-columns: repeat(8, minmax(64px, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(11, minmax(54px, 1fr));
+    gap: 4px;
     align-items: stretch;
+    overflow-x: auto;
   }
   .strip-ch {
     background: #0e131c;
     border: 1px solid #243044;
     border-radius: 5px;
-    padding: 5px 3px;
+    padding: 5px 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
+    min-width: 54px;
   }
   .strip-ch.selected {
     border-color: #38bdf8;
@@ -306,9 +308,9 @@
     color: #94a3b8;
   }
   .sch-name {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 800;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
     margin: 2px 0 4px;
     white-space: nowrap;
   }
@@ -317,12 +319,12 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     height: 148px;
   }
   .sch-track {
     position: relative;
-    width: 28px;
+    width: 26px;
     height: 144px;
     background: #06080c;
     border: 1px solid #263246;
@@ -379,7 +381,7 @@
   .mini-vu-led.on-y { background: #eab308; box-shadow: 0 0 3px rgba(234, 179, 8, 0.65); }
   .mini-vu-led.on-r { background: #ef4444; box-shadow: 0 0 4px rgba(239, 68, 68, 0.8); }
   .sch-val {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 800;
     color: #38bdf8;
     margin-top: 4px;
@@ -817,7 +819,7 @@
     <div class="mixer-top-vu-grid">
       <div class="scope-box">
         <div class="scope-title">
-          <span id="lblSelectedCh">CH 1 GAIN</span>
+          <span id="lblSelectedCh">CH 1 GRAPHIC</span>
           <span style="color:#f59e0b;">CURVE</span>
         </div>
         <canvas class="curve-canvas" id="curveCanvas" width="210" height="54"></canvas>
@@ -985,15 +987,19 @@
     selectedStrip: 0
   };
 
+  // Urutan strip mixer: GRAPHIC, PARAM, XOVER (persen 0..100%), lalu LOW, MID, HIGH, BASS, GAIN, L VOL, R VOL, MAIN
   const consoleStrips = [
-    { id: 'gain', name: 'GAIN',  color: '#38bdf8', min: -24, max: 12, val: -2.0, on: true, bands: [] },
-    { id: 'low',  name: 'LOW',   color: '#4ade80', min: -12, max: 12, val: 2.0,  on: true, bands: [5,6,7,8,9,10] },
-    { id: 'mid',  name: 'MID',   color: '#38bdf8', min: -12, max: 12, val: 0.0,  on: true, bands: [16,17,18,19,20] },
-    { id: 'high', name: 'HIGH',  color: '#c084fc', min: -12, max: 12, val: 0.5,  on: true, bands: [26,27,28,29,30] },
-    { id: 'bass', name: 'BASS',  color: '#fb923c', min: -12, max: 12, val: 2.5,  on: true, bands: [0,1,2,3,4,5,6] },
-    { id: 'lvol', name: 'L VOL', color: '#facc15', min: -24, max: 6,  val: 0.0,  on: true, bands: [] },
-    { id: 'rvol', name: 'R VOL', color: '#facc15', min: -24, max: 6,  val: 0.0,  on: true, bands: [] },
-    { id: 'main', name: 'MAIN',  color: '#f87171', min: -24, max: 12, val: 0.0,  on: true, bands: [] }
+    { id: 'graphic', name: 'GRAPHIC', color: '#38bdf8', min: 0,   max: 100, val: 100,  unit: '%',  on: true, bands: [] },
+    { id: 'param',   name: 'PARAM',   color: '#c084fc', min: 0,   max: 100, val: 100,  unit: '%',  on: true, bands: [10,11,12,13,14,15,16,17,18] },
+    { id: 'xover',   name: 'XOVER',   color: '#f59e0b', min: 0,   max: 100, val: 100,  unit: '%',  on: true, bands: [] },
+    { id: 'low',     name: 'LOW',     color: '#4ade80', min: -12, max: 12,  val: 2.0,  unit: 'dB', on: true, bands: [5,6,7,8,9,10] },
+    { id: 'mid',     name: 'MID',     color: '#38bdf8', min: -12, max: 12,  val: 0.0,  unit: 'dB', on: true, bands: [16,17,18,19,20] },
+    { id: 'high',    name: 'HIGH',    color: '#c084fc', min: -12, max: 12,  val: 0.5,  unit: 'dB', on: true, bands: [26,27,28,29,30] },
+    { id: 'bass',    name: 'BASS',    color: '#fb923c', min: -12, max: 12,  val: 2.5,  unit: 'dB', on: true, bands: [0,1,2,3,4,5,6] },
+    { id: 'gain',    name: 'GAIN',    color: '#38bdf8', min: -24, max: 12,  val: -2.0, unit: 'dB', on: true, bands: [] },
+    { id: 'lvol',    name: 'L VOL',   color: '#facc15', min: -24, max: 6,   val: 0.0,  unit: 'dB', on: true, bands: [] },
+    { id: 'rvol',    name: 'R VOL',   color: '#facc15', min: -24, max: 6,   val: 0.0,  unit: 'dB', on: true, bands: [] },
+    { id: 'main',    name: 'MAIN',    color: '#f87171', min: -24, max: 12,  val: 0.0,  unit: 'dB', on: true, bands: [] }
   ];
 
   const freqTable31 = [
@@ -1012,7 +1018,6 @@
   const eq30R = new Array(30).fill(0);
 
   const slopeOptions = ['LR 12dB', 'LR 24dB', 'BW 18dB', 'LR 48dB'];
-  // outGain = fader GAIN (-24..+12 dB, drive/trim way), gain = fader LVL (-12..+12 dB, output level way)
   const dlmsWays = [
     { id: 'way_sub',  name: 'SUB',      hpf: 20,   lpf: 85,    slopeIdx: 1, bands: [0,1,2,3,4,5,6],     outGain: -2.0, gain: 3.0,  delay: 0.0, mute: false },
     { id: 'way_low',  name: 'LOW',      hpf: 80,   lpf: 220,   slopeIdx: 1, bands: [6,7,8,9,10],        outGain: -1.5, gain: 2.0,  delay: 1.2, mute: false },
@@ -1066,10 +1071,17 @@
   buildHorizBar('rmsBar');
   buildHorizBar('peakBar');
 
+  function getStripScaleRatio(id) {
+    const item = consoleStrips.find(s => s.id === id);
+    if (!item || !item.on) return 0;
+    return Math.max(0, Math.min(1, item.val / 100));
+  }
+
   function getDlmsTrimGainAvg() {
     const activeWays = dlmsWays.filter(w => !w.mute);
     if (activeWays.length === 0) return -24;
-    const sum = activeWays.reduce((acc, w) => acc + (w.outGain || 0), 0);
+    const xoverScale = getStripScaleRatio('xover');
+    const sum = activeWays.reduce((acc, w) => acc + ((w.outGain || 0) * xoverScale), 0);
     return sum / activeWays.length;
   }
 
@@ -1196,16 +1208,19 @@
     const dlmsTrimAvg = getDlmsTrimGainAvg();
     const isMutedLow = (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5) || dlmsTrimAvg <= -23.5;
 
-    // Fader GAIN DLMS (outGain) masuk ke jalur input/drive global, terpisah dari fader LVL
     const effectiveIn = isMutedLow ? -36 : Math.max(-36, Math.min(12, inGain + (dlmsTrimAvg * 0.6)));
     const totalOut = isMutedLow ? -36 : Math.max(-36, Math.min(12, sideAvg + mainGain));
     window.AndroidDSP.setMaster(effectiveIn, totalOut);
-    window.AndroidDSP.setBbe(isMutedLow ? 0 : 35, isMutedLow ? 0 : 30);
+
+    const paramRatio = getStripScaleRatio('param');
+    window.AndroidDSP.setBbe(isMutedLow ? 0 : 35, isMutedLow ? 0 : (30 * paramRatio));
     window.AndroidDSP.setLimiter(true, -1.0);
   }
 
   function updateEqBand(idx, val, pushNative = true) {
-    const clamped = Math.max(-12, Math.min(12, Number(val) || 0));
+    const graphicRatio = getStripScaleRatio('graphic');
+    const scaled = (Number(val) || 0) * graphicRatio;
+    const clamped = Math.max(-12, Math.min(12, scaled));
     eqValues[idx] = clamped;
     if (pushNative && window.AndroidDSP) {
       window.AndroidDSP.setEqBand(idx, clamped);
@@ -1213,7 +1228,31 @@
     drawCurve();
   }
 
+  function reapplyAllActiveBands() {
+    consoleStrips.forEach(s => {
+      if (s.bands && s.bands.length > 0 && s.on) {
+        const val = (s.unit === '%') ? ((s.val / 100) * 3.0) : s.val;
+        s.bands.forEach(bIdx => updateEqBand(bIdx, val, true));
+      }
+    });
+    dlmsWays.forEach(w => applyWayLevelToEq(w));
+    drawCurve();
+  }
+
   function applyStripToEq(strip) {
+    if (strip.id === 'graphic' || strip.id === 'xover') {
+      reapplyAllActiveBands();
+      syncAndroid();
+      return;
+    }
+    if (strip.id === 'param') {
+      const paramDb = strip.on ? ((strip.val / 100) * 2.5) : 0;
+      if (strip.bands && strip.bands.length > 0) {
+        strip.bands.forEach(bIdx => updateEqBand(bIdx, paramDb, true));
+      }
+      syncAndroid();
+      return;
+    }
     const effective = strip.on ? strip.val : 0;
     if (strip.bands && strip.bands.length > 0) {
       strip.bands.forEach(bIdx => updateEqBand(bIdx, effective, true));
@@ -1250,6 +1289,13 @@
     ctx.stroke();
   }
 
+  function formatStripLabel(s) {
+    if (s.unit === '%') {
+      return Math.round(s.val) + '%';
+    }
+    return (s.val > 0 ? '+' : '') + s.val.toFixed(1) + ' dB';
+  }
+
   /* TAB 1: MIXER */
   function buildConsoleStrips() {
     const row = document.getElementById('consoleStripsRow');
@@ -1278,7 +1324,7 @@
             <div class="sch-cap" id="sch-cap-${idx}"></div>
           </div>
         </div>
-        <div class="sch-val" id="sch-val-${idx}">${s.val > 0 ? '+' : ''}${s.val.toFixed(1)} dB</div>
+        <div class="sch-val" id="sch-val-${idx}">${formatStripLabel(s)}</div>
       `;
       row.appendChild(strip);
 
@@ -1287,7 +1333,8 @@
         const rect = track.getBoundingClientRect();
         let ratio = 1 - ((clientY - rect.top) / rect.height);
         ratio = Math.max(0, Math.min(1, ratio));
-        s.val = Number((s.min + ratio * (s.max - s.min)).toFixed(1));
+        const raw = s.min + ratio * (s.max - s.min);
+        s.val = (s.unit === '%') ? Math.round(raw) : Number(raw.toFixed(1));
 
         if (s.id === 'lvol') {
           state.volL = s.val;
@@ -1319,8 +1366,9 @@
       }, { passive: true });
 
       renderConsoleStrip(idx);
-      applyStripToEq(s);
     });
+
+    reapplyAllActiveBands();
   }
 
   function syncStripById(targetId, newVal) {
@@ -1341,7 +1389,7 @@
     const card = document.getElementById('sch-card-' + idx);
 
     if (cap) cap.style.top = topPct + '%';
-    if (lbl) lbl.textContent = (s.val > 0 ? '+' : '') + s.val.toFixed(1) + ' dB';
+    if (lbl) lbl.textContent = formatStripLabel(s);
     if (pwr) {
       pwr.textContent = s.on ? 'ON' : 'OFF';
       pwr.className = 'sch-btn ' + (s.on ? 'pwr-on' : 'pwr-off');
@@ -1369,14 +1417,14 @@
     pulseVuOnTouch(40);
   }
 
-  /* TAB 2 & 3: DLMS + CROSSOVER (GAIN = TRIM -24..+12, LVL = OUTPUT LEVEL -12..+12) */
+  /* TAB 2 & 3: DLMS + CROSSOVER */
   function formatHz(hz) {
     return hz >= 1000 ? (hz / 1000).toFixed(1).replace('.0', '') + 'kHz' : hz + 'Hz';
   }
 
-  // Fader LVL mengatur output level band frekuensi way secara langsung
   function applyWayLevelToEq(way) {
-    const levelVal = way.mute ? -12 : Math.max(-12, Math.min(12, way.gain));
+    const xoverScale = getStripScaleRatio('xover');
+    const levelVal = way.mute ? -12 : Math.max(-12, Math.min(12, way.gain * xoverScale));
     for (let i = 0; i < freqTable31.length; i++) {
       const f = freqTable31[i];
       if (f >= way.hpf && f <= way.lpf) {
@@ -1385,7 +1433,6 @@
     }
   }
 
-  // Fader GAIN mengatur input trim/drive way (terpisah dari fader LVL)
   function applyWayTrimGain(way) {
     if (way.outGain <= -23.5) {
       for (let i = 0; i < freqTable31.length; i++) {
@@ -1442,7 +1489,6 @@
       `;
       grid.appendChild(card);
 
-      // Fader GAIN (-24..+12 dB) — independen
       const outGainTrack = document.getElementById('dlms-outgain-track-' + wIdx);
       const moveOutGain = (clientY) => {
         const rect = outGainTrack.getBoundingClientRect();
@@ -1462,7 +1508,6 @@
         moveOutGain(e.touches[0].clientY);
       }, { passive: true });
 
-      // Fader LVL (-12..+12 dB) — independen
       const track = document.getElementById('dlms-track-' + wIdx);
       const moveWay = (clientY) => {
         const rect = track.getBoundingClientRect();
