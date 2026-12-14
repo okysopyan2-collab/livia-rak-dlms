@@ -420,12 +420,29 @@
     font-size: 9px;
     font-weight: 700;
     color: #38bdf8;
-    margin: 3px 0 4px;
+    margin: 2px 0;
+  }
+  .dlms-fader-pair {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .dlms-fader-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .dlms-fader-tag {
+    font-size: 8px;
+    font-weight: 800;
+    color: #f59e0b;
+    margin-bottom: 2px;
   }
   .fader-track {
     position: relative;
-    width: 32px;
-    height: 126px;
+    width: 28px;
+    height: 112px;
     background: #07090d;
     border: 1px solid #283142;
     border-radius: 4px;
@@ -435,7 +452,7 @@
     position: absolute;
     left: 2px;
     right: 2px;
-    height: 18px;
+    height: 16px;
     background: linear-gradient(180deg, #94a3b8, #475569 48%, #1e293b 52%, #64748b);
     border: 1px solid #cbd5e1;
     border-radius: 3px;
@@ -821,7 +838,7 @@
 <div class="tab-panel" id="panel-dlms">
   <div class="rack-unit">
     <div class="unit-label">
-      <span>DLMS 5-WAY + SUB OUTPUT LEVEL & DELAY</span>
+      <span>DLMS 5-WAY + SUB GAIN (-24..+12) & DELAY</span>
       <span>6 PATH</span>
     </div>
     <div class="preset-bar">
@@ -833,7 +850,7 @@
 
   <div class="rack-unit">
     <div class="unit-label">
-      <span>OUTPUT PATH FADER (GAIN & DELAY ALIGNMENT)</span>
+      <span>OUTPUT PATH FADER (GAIN -24..+12 dB · LVL · DELAY)</span>
       <span>dB / ms</span>
     </div>
     <div class="dlms-grid" id="dlmsGrid"></div>
@@ -959,12 +976,12 @@
 
   const slopeOptions = ['LR 12dB', 'LR 24dB', 'BW 18dB', 'LR 48dB'];
   const dlmsWays = [
-    { id: 'way_sub',  name: 'SUB',      hpf: 20,   lpf: 85,    slopeIdx: 1, bands: [0,1,2,3,4,5,6],     gain: 4.5,  delay: 0.0, mute: false },
-    { id: 'way_low',  name: 'LOW',      hpf: 80,   lpf: 220,   slopeIdx: 1, bands: [6,7,8,9,10],        gain: 3.5,  delay: 1.2, mute: false },
-    { id: 'way_lmid', name: 'LOW-MID',  hpf: 225,  lpf: 700,   slopeIdx: 1, bands: [11,12,13,14,15],    gain: 0.0,  delay: 0.8, mute: false },
-    { id: 'way_mid',  name: 'MID',      hpf: 720,  lpf: 2800,  slopeIdx: 1, bands: [16,17,18,19,20,21], gain: 0.5,  delay: 0.4, mute: false },
-    { id: 'way_hmid', name: 'HIGH-MID', hpf: 2850, lpf: 9000,  slopeIdx: 1, bands: [22,23,24,25,26,27], gain: 1.0,  delay: 0.2, mute: false },
-    { id: 'way_high', name: 'HIGH',     hpf: 9200, lpf: 20000, slopeIdx: 1, bands: [28,29,30],          gain: 1.0,  delay: 0.0, mute: false }
+    { id: 'way_sub',  name: 'SUB',      hpf: 20,   lpf: 85,    slopeIdx: 1, bands: [0,1,2,3,4,5,6],     outGain: 0.0, gain: 4.5,  delay: 0.0, mute: false },
+    { id: 'way_low',  name: 'LOW',      hpf: 80,   lpf: 220,   slopeIdx: 1, bands: [6,7,8,9,10],        outGain: 0.0, gain: 3.5,  delay: 1.2, mute: false },
+    { id: 'way_lmid', name: 'LOW-MID',  hpf: 225,  lpf: 700,   slopeIdx: 1, bands: [11,12,13,14,15],    outGain: 0.0, gain: 0.0,  delay: 0.8, mute: false },
+    { id: 'way_mid',  name: 'MID',      hpf: 720,  lpf: 2800,  slopeIdx: 1, bands: [16,17,18,19,20,21], outGain: 0.0, gain: 0.5,  delay: 0.4, mute: false },
+    { id: 'way_hmid', name: 'HIGH-MID', hpf: 2850, lpf: 9000,  slopeIdx: 1, bands: [22,23,24,25,26,27], outGain: 0.0, gain: 1.0,  delay: 0.2, mute: false },
+    { id: 'way_high', name: 'HIGH',     hpf: 9200, lpf: 20000, slopeIdx: 1, bands: [28,29,30],          outGain: 0.0, gain: 1.0,  delay: 0.0, mute: false }
   ];
 
   let currentVuLevel = 0;
@@ -1011,6 +1028,13 @@
   buildHorizBar('rmsBar');
   buildHorizBar('peakBar');
 
+  function getDlmsOutGainAvg() {
+    const activeWays = dlmsWays.filter(w => !w.mute);
+    if (activeWays.length === 0) return -24;
+    const sum = activeWays.reduce((acc, w) => acc + (w.outGain || 0), 0);
+    return sum / activeWays.length;
+  }
+
   function getMasterAttenuationFactor() {
     const inGain = getStripVal('gain');
     const mainGain = getStripVal('main');
@@ -1019,11 +1043,12 @@
     const volL = (lVol && lVol.on) ? lVol.val : 0;
     const volR = (rVol && rVol.on) ? rVol.val : 0;
     const sideAvg = (volL + volR) / 2;
+    const dlmsAvg = getDlmsOutGainAvg();
 
-    if (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5) {
+    if ((inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5) || dlmsAvg <= -23.5) {
       return 0.05;
     }
-    const minDb = Math.min(inGain, mainGain, sideAvg);
+    const minDb = Math.min(inGain, mainGain, sideAvg, dlmsAvg);
     if (minDb <= -20) return 0.2;
     return 1.0;
   }
@@ -1130,8 +1155,9 @@
     const inGain = getStripVal('gain');
     const mainGain = getStripVal('main');
     const sideAvg = (state.volL + state.volR) / 2;
-    const isMutedLow = (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5);
-    const totalOut = isMutedLow ? -36 : Math.max(-36, Math.min(6, sideAvg + mainGain));
+    const dlmsAvg = getDlmsOutGainAvg();
+    const isMutedLow = (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5) || dlmsAvg <= -23.5;
+    const totalOut = isMutedLow ? -36 : Math.max(-36, Math.min(6, sideAvg + mainGain + (dlmsAvg * 0.5)));
     window.AndroidDSP.setMaster(isMutedLow ? -36 : inGain, totalOut);
     window.AndroidDSP.setBbe(isMutedLow ? 0 : 55, isMutedLow ? 0 : 35);
     window.AndroidDSP.setLimiter(true, -3.0);
@@ -1302,17 +1328,17 @@
     pulseVuOnTouch(40);
   }
 
-  /* TAB 2 & 3: DLMS + CROSSOVER (RESPONSIF TINGGI) */
+  /* TAB 2 & 3: DLMS + CROSSOVER (GAIN -24..+12 + LVL -12..+12) */
   function formatHz(hz) {
     return hz >= 1000 ? (hz / 1000).toFixed(1).replace('.0', '') + 'kHz' : hz + 'Hz';
   }
 
   function applyWayToEq(way) {
-    const targetGain = way.mute ? -12 : way.gain;
+    const combinedGain = way.mute ? -12 : Math.max(-12, Math.min(12, way.gain + (way.outGain * 0.5)));
     for (let i = 0; i < freqTable31.length; i++) {
       const f = freqTable31[i];
       if (f >= way.hpf && f <= way.lpf) {
-        updateEqBand(i, targetGain, true);
+        updateEqBand(i, combinedGain, true);
       }
     }
     syncAndroid();
@@ -1329,10 +1355,23 @@
       card.innerHTML = `
         <div class="ch-name">${way.name}</div>
         <div class="ch-sub" id="dlms-xover-sub-${wIdx}">${formatHz(way.hpf)}-${formatHz(way.lpf)}</div>
-        <div class="ch-val" id="dlms-gain-lbl-${wIdx}">${way.gain > 0 ? '+' : ''}${way.gain.toFixed(1)} dB</div>
-        <div class="fader-track" id="dlms-track-${wIdx}">
-          <div class="fader-slot"></div>
-          <div class="fader-cap" id="dlms-cap-${wIdx}"></div>
+        <div class="ch-val" id="dlms-outgain-lbl-${wIdx}">G: ${way.outGain > 0 ? '+' : ''}${way.outGain.toFixed(1)} dB</div>
+        <div class="ch-val" id="dlms-gain-lbl-${wIdx}">L: ${way.gain > 0 ? '+' : ''}${way.gain.toFixed(1)} dB</div>
+        <div class="dlms-fader-pair">
+          <div class="dlms-fader-col">
+            <div class="dlms-fader-tag">GAIN</div>
+            <div class="fader-track" id="dlms-outgain-track-${wIdx}">
+              <div class="fader-slot"></div>
+              <div class="fader-cap" id="dlms-outgain-cap-${wIdx}"></div>
+            </div>
+          </div>
+          <div class="dlms-fader-col">
+            <div class="dlms-fader-tag">LVL</div>
+            <div class="fader-track" id="dlms-track-${wIdx}">
+              <div class="fader-slot"></div>
+              <div class="fader-cap" id="dlms-cap-${wIdx}"></div>
+            </div>
+          </div>
         </div>
         <div class="way-meta">
           <div class="way-row">
@@ -1346,6 +1385,25 @@
         </div>
       `;
       grid.appendChild(card);
+
+      const outGainTrack = document.getElementById('dlms-outgain-track-' + wIdx);
+      const moveOutGain = (clientY) => {
+        const rect = outGainTrack.getBoundingClientRect();
+        let ratio = 1 - ((clientY - rect.top) / rect.height);
+        ratio = Math.max(0, Math.min(1, ratio));
+        way.outGain = Number((-24 + ratio * 36).toFixed(1));
+        renderWayVisual(wIdx);
+        applyWayToEq(way);
+        pulseVuOnTouch(48);
+      };
+
+      outGainTrack.addEventListener('touchmove', e => {
+        e.preventDefault();
+        moveOutGain(e.touches[0].clientY);
+      }, { passive: false });
+      outGainTrack.addEventListener('touchstart', e => {
+        moveOutGain(e.touches[0].clientY);
+      }, { passive: true });
 
       const track = document.getElementById('dlms-track-' + wIdx);
       const moveWay = (clientY) => {
@@ -1373,6 +1431,11 @@
 
   function renderWayVisual(wIdx) {
     const way = dlmsWays[wIdx];
+    const outPct = ((way.outGain + 24) / 36) * 100;
+    const outTopPct = 90 - (outPct * 0.8);
+    const outCap = document.getElementById('dlms-outgain-cap-' + wIdx);
+    const outLbl = document.getElementById('dlms-outgain-lbl-' + wIdx);
+
     const pct = ((way.gain + 12) / 24) * 100;
     const topPct = 90 - (pct * 0.8);
     const cap = document.getElementById('dlms-cap-' + wIdx);
@@ -1382,8 +1445,10 @@
     const card = document.getElementById('card-' + way.id);
     const xsub = document.getElementById('dlms-xover-sub-' + wIdx);
 
+    if (outCap) outCap.style.top = outTopPct + '%';
+    if (outLbl) outLbl.textContent = 'G: ' + (way.outGain > 0 ? '+' : '') + way.outGain.toFixed(1) + ' dB';
     if (cap) cap.style.top = topPct + '%';
-    if (glbl) glbl.textContent = (way.gain > 0 ? '+' : '') + way.gain.toFixed(1) + ' dB';
+    if (glbl) glbl.textContent = 'L: ' + (way.gain > 0 ? '+' : '') + way.gain.toFixed(1) + ' dB';
     if (dlbl) dlbl.textContent = way.delay.toFixed(1) + ' ms';
     if (mbtn) mbtn.classList.toggle('mute-on', way.mute);
     if (card) card.classList.toggle('muted', way.mute);
@@ -1408,21 +1473,21 @@
 
   function applyDlmsPreset(mode) {
     if (mode === 'festival') {
-      dlmsWays[0].gain = 6.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
-      dlmsWays[1].gain = 4.5; dlmsWays[1].delay = 1.5; dlmsWays[1].mute = false;
-      dlmsWays[2].gain = -0.5; dlmsWays[2].delay = 1.0; dlmsWays[2].mute = false;
-      dlmsWays[3].gain = 1.0; dlmsWays[3].delay = 0.5; dlmsWays[3].mute = false;
-      dlmsWays[4].gain = 2.0; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
-      dlmsWays[5].gain = 2.5; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
+      dlmsWays[0].outGain = 2.0; dlmsWays[0].gain = 6.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
+      dlmsWays[1].outGain = 1.0; dlmsWays[1].gain = 4.5; dlmsWays[1].delay = 1.5; dlmsWays[1].mute = false;
+      dlmsWays[2].outGain = 0.0; dlmsWays[2].gain = -0.5; dlmsWays[2].delay = 1.0; dlmsWays[2].mute = false;
+      dlmsWays[3].outGain = 0.5; dlmsWays[3].gain = 1.0; dlmsWays[3].delay = 0.5; dlmsWays[3].mute = false;
+      dlmsWays[4].outGain = 1.0; dlmsWays[4].gain = 2.0; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
+      dlmsWays[5].outGain = 1.5; dlmsWays[5].gain = 2.5; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
     } else if (mode === 'reset') {
-      dlmsWays.forEach(w => { w.gain = 0; w.delay = 0; w.mute = false; });
+      dlmsWays.forEach(w => { w.outGain = 0; w.gain = 0; w.delay = 0; w.mute = false; });
     } else {
-      dlmsWays[0].gain = 4.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
-      dlmsWays[1].gain = 3.5; dlmsWays[1].delay = 1.2; dlmsWays[1].mute = false;
-      dlmsWays[2].gain = 0.0; dlmsWays[2].delay = 0.8; dlmsWays[2].mute = false;
-      dlmsWays[3].gain = 0.5; dlmsWays[3].delay = 0.4; dlmsWays[3].mute = false;
-      dlmsWays[4].gain = 1.0; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
-      dlmsWays[5].gain = 1.0; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
+      dlmsWays[0].outGain = 0.0; dlmsWays[0].gain = 4.5; dlmsWays[0].delay = 0.0; dlmsWays[0].mute = false;
+      dlmsWays[1].outGain = 0.0; dlmsWays[1].gain = 3.5; dlmsWays[1].delay = 1.2; dlmsWays[1].mute = false;
+      dlmsWays[2].outGain = 0.0; dlmsWays[2].gain = 0.0; dlmsWays[2].delay = 0.8; dlmsWays[2].mute = false;
+      dlmsWays[3].outGain = 0.0; dlmsWays[3].gain = 0.5; dlmsWays[3].delay = 0.4; dlmsWays[3].mute = false;
+      dlmsWays[4].outGain = 0.0; dlmsWays[4].gain = 1.0; dlmsWays[4].delay = 0.2; dlmsWays[4].mute = false;
+      dlmsWays[5].outGain = 0.0; dlmsWays[5].gain = 1.0; dlmsWays[5].delay = 0.0; dlmsWays[5].mute = false;
     }
     dlmsWays.forEach((w, idx) => {
       renderWayVisual(idx);
