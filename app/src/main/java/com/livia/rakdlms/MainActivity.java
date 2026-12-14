@@ -3,9 +3,11 @@ package com.livia.rakdlms;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.media.audiofx.DynamicsProcessing;
 import android.media.audiofx.Visualizer;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -39,6 +41,7 @@ public class MainActivity extends AppCompatActivity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         super.onCreate(savedInstanceState);
 
         Intent serviceIntent = new Intent(this, AudioDspService.class);
@@ -70,7 +73,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        String chromeMobileUA = "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
+        String chromeMobileUA = "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
         settings.setUserAgentString(chromeMobileUA);
 
         webView.addJavascriptInterface(new DspBridge(), "AndroidDSP");
@@ -80,10 +83,11 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 if (webView != null) {
-                    webView.evaluateJavascript("if(typeof syncAndroid === 'function') syncAndroid();", null);
+                    webView.evaluateJavascript("if (typeof syncAndroid === 'function') { syncAndroid(); }", null);
                 }
             }
         });
+
         webView.loadUrl("file:///android_asset/index.html");
     }
 
@@ -99,9 +103,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 == PackageManager.PERMISSION_GRANTED && visualizer == null) {
             initVisualizer();
+        }
+        if (webView != null) {
+            webView.onResume();
         }
     }
 
@@ -115,9 +123,9 @@ public class MainActivity extends AppCompatActivity {
                                 true,
                                 31,
                                 true,
-                                4,
-                                true,
                                 31,
+                                true,
+                                4,
                                 true
                         );
 
@@ -184,7 +192,7 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         if (webView != null) {
                             webView.evaluateJavascript(
-                                    "if(typeof window.updateVuFromAndroid === 'function') window.updateVuFromAndroid(" + level + ");",
+                                    "if (typeof window.updateVuFromAndroid === 'function') { window.updateVuFromAndroid(" + level + "); }",
                                     null
                             );
                         }
@@ -192,7 +200,8 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 @Override
-                public void onFftDataCapture(Visualizer vis, byte[] fft, int samplingRate) {}
+                public void onFftDataCapture(Visualizer vis, byte[] fft, int samplingRate) {
+                }
             }, safeRate, true, false);
             visualizer.setEnabled(true);
         } catch (Exception e) {
@@ -223,7 +232,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public class DspBridge {
-
         @JavascriptInterface
         public void setMaster(float inputDb, float masterDb) {
             currentInputGain = inputDb;
@@ -274,12 +282,17 @@ public class MainActivity extends AppCompatActivity {
             Intent launch = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
             if (launch != null) {
                 startActivity(launch);
+            } else {
+                Intent webYt = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com"));
+                webYt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(webYt);
             }
         }
     }
 
     @Override
     protected void onDestroy() {
+        super.onDestroy();
         if (visualizer != null) {
             visualizer.setEnabled(false);
             visualizer.release();
@@ -289,6 +302,9 @@ public class MainActivity extends AppCompatActivity {
             globalDsp.release();
             globalDsp = null;
         }
-        super.onDestroy();
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
+        }
     }
 }
