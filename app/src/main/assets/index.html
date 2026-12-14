@@ -65,7 +65,7 @@
     background: #e11d48;
   }
 
-  /* 6 TOMBOL TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAMETRIC . MBC */
+  /* 6 TOMBOL TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAM . MBC */
   .tab-bar {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
@@ -1181,7 +1181,7 @@
   </div>
 </div>
 
-<!-- 6 TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAMETRIC . MBC -->
+<!-- 6 TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAM . MBC -->
 <div class="tab-bar">
   <button class="tab-btn active" id="tabBtnMixer" onclick="switchTab('mixer')">MIXER</button>
   <button class="tab-btn" id="tabBtnDlms" onclick="switchTab('dlms')">DLMS</button>
@@ -1518,7 +1518,7 @@
           <div class="mbc-slider-fill" id="mbcFillPostgain"></div>
           <div class="mbc-slider-thumb" id="mbcThumbPostgain"></div>
         </div>
-        <div class="mbc-val-box" id="mbcValPostgain">30,0</div>
+        <div class="mbc-val-box" id="mbcValPostgain">12,0</div>
       </div>
 
       <div class="mbc-param-row">
@@ -1657,6 +1657,7 @@
   let peakHoldLevel = 0;
   let lastNativeSignalTime = 0;
   let lastTouchTime = 0;
+  let lastNativeSyncTime = 0;
   let simPhase = 0;
 
   function switchTab(tab) {
@@ -1758,24 +1759,19 @@
   function getMasterAttenuationFactor() {
     const inGain = getStripVal('gain');
     const mainGain = getStripVal('main');
-    const lVol = consoleStrips.find(s => s.id === 'lvol');
-    const rVol = consoleStrips.find(s => s.id === 'rvol');
-    const volL = (lVol && lVol.on) ? lVol.val : 0;
-    const volR = (rVol && rVol.on) ? rVol.val : 0;
-    const sideAvg = (volL + volR) / 2;
     const dlmsTrimAvg = getDlmsTrimGainAvg();
 
-    if ((inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5) || dlmsTrimAvg <= -23.5) {
-      return 0.05;
+    if (inGain <= -23.8 || mainGain <= -23.8 || dlmsTrimAvg <= -23.8) {
+      return 0.0;
     }
-    const minDb = Math.min(inGain, mainGain, sideAvg, dlmsTrimAvg);
-    if (minDb <= -20) return 0.2;
+    const minDb = Math.min(inGain, mainGain, dlmsTrimAvg);
+    if (minDb <= -20) return 0.15;
     return 1.0;
   }
 
   function renderAllSubMeters(level) {
     dlmsWays.forEach((way, wIdx) => {
-      if (way.mute || !state.dspOn) {
+      if (way.mute || !state.dspOn || level <= 0.5) {
         paintVertVu(`dlms-vu-gain-${wIdx}`, 0, true);
         paintVertVu(`dlms-vu-lvl-${wIdx}`, 0, false);
         return;
@@ -1789,7 +1785,7 @@
       paintVertVu(`dlms-vu-lvl-${wIdx}`, lLevel, false);
     });
 
-    if (!state.dspOn) {
+    if (!state.dspOn || level <= 0.5) {
       paintVertVu('vuVolL', 0, false);
       paintVertVu('vuVolR', 0, false);
     } else {
@@ -1801,7 +1797,7 @@
 
     const graphicRatio = getStripScaleRatio('graphic');
     for (let i = 0; i < 30; i++) {
-      if (!state.dspOn || graphicRatio <= 0) {
+      if (!state.dspOn || graphicRatio <= 0 || level <= 0.5) {
         paintVertVu(`eq-vu-L-${i}`, 0, false);
         paintVertVu(`eq-vu-R-${i}`, 0, false);
         continue;
@@ -1818,10 +1814,15 @@
 
   function renderVuLeds(level) {
     const atten = getMasterAttenuationFactor();
-    const scaledLevel = atten <= 0.05 ? Math.min(3, Number(level) || 0) : (Number(level) || 0);
+    const scaledLevel = atten <= 0 ? 0 : (Number(level) || 0);
     currentVuLevel = Math.max(0, Math.min(100, scaledLevel));
-    if (currentVuLevel >= peakHoldLevel) peakHoldLevel = currentVuLevel;
-    else peakHoldLevel = Math.max(currentVuLevel, peakHoldLevel - 2);
+    if (currentVuLevel <= 0) {
+      peakHoldLevel = 0;
+    } else if (currentVuLevel >= peakHoldLevel) {
+      peakHoldLevel = currentVuLevel;
+    } else {
+      peakHoldLevel = Math.max(currentVuLevel, peakHoldLevel - 2);
+    }
 
     consoleStrips.forEach((s, idx) => {
       const box = document.getElementById('mini-vu-' + idx);
@@ -1875,6 +1876,10 @@
 
   window.updateVuFromAndroid = function(level) {
     if (!state.dspOn) return;
+    if (getMasterAttenuationFactor() <= 0) {
+      renderVuLeds(0);
+      return;
+    }
     const clean = Math.max(0, Math.min(100, Number(level) || 0));
     if (clean > 2) {
       lastNativeSignalTime = Date.now();
@@ -1882,14 +1887,25 @@
     }
   };
 
-  function pulseVuOnTouch(boost = 48) {
+  function pulseVuOnTouch(boost = 52) {
     if (!state.dspOn) return;
+    if (getMasterAttenuationFactor() <= 0) {
+      renderVuLeds(0);
+      return;
+    }
     lastTouchTime = Date.now();
     renderVuLeds(Math.max(currentVuLevel, boost));
   }
 
   setInterval(() => {
     if (!state.dspOn) {
+      peakHoldLevel = 0;
+      renderVuLeds(0);
+      return;
+    }
+
+    const atten = getMasterAttenuationFactor();
+    if (atten <= 0) {
       peakHoldLevel = 0;
       renderVuLeds(0);
       return;
@@ -1905,7 +1921,6 @@
       return;
     }
 
-    const atten = getMasterAttenuationFactor();
     simPhase += 0.35;
     const waveA = Math.abs(Math.sin(simPhase)) * 58;
     const waveB = Math.abs(Math.cos(simPhase * 0.55)) * 24;
@@ -1921,32 +1936,43 @@
     return item.val;
   }
 
-  function syncAndroid() {
+  function syncAndroid(force = false) {
     if (!window.AndroidDSP) return;
+    const now = Date.now();
+    if (!force && (now - lastNativeSyncTime) < 35) return;
+    lastNativeSyncTime = now;
+
     const inGain = getStripVal('gain');
     const mainGain = getStripVal('main');
     const sideAvg = (state.volL + state.volR) / 2;
     const dlmsTrimAvg = getDlmsTrimGainAvg();
-    const isMutedLow = (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5) || dlmsTrimAvg <= -23.5;
 
-    const effectiveIn = isMutedLow ? -36 : Math.max(-36, Math.min(12, inGain + (dlmsTrimAvg * 0.6)));
-    const totalOut = isMutedLow ? -36 : Math.max(-36, Math.min(12, sideAvg + mainGain));
+    const isHardCut = (inGain <= -23.8) || (mainGain <= -23.8) || (dlmsTrimAvg <= -23.8);
+
+    const effectiveIn = isHardCut
+      ? -60
+      : Math.max(-48, Math.min(18, inGain + (dlmsTrimAvg * 0.75)));
+
+    const totalOut = isHardCut
+      ? -60
+      : Math.max(-48, Math.min(18, sideAvg + mainGain));
+
     window.AndroidDSP.setMaster(effectiveIn, totalOut);
 
     const paramRatio = getStripScaleRatio('param');
     const activeMbc = mbcBands[state.selectedMbcBand] || mbcBands[0];
-    const mbcBoost = (state.mbcEnabled && activeMbc && activeMbc.enabled) ? Math.min(40, Math.max(0, activeMbc.preGain * 2)) : 0;
-    window.AndroidDSP.setBbe(isMutedLow ? 0 : (35 + mbcBoost), isMutedLow ? 0 : (30 * paramRatio));
+    const mbcBoost = (!isHardCut && state.mbcEnabled && activeMbc && activeMbc.enabled)
+      ? Math.min(45, Math.max(0, activeMbc.preGain * 2.2))
+      : 0;
 
-    const threshLimit = (state.mbcEnabled && activeMbc && activeMbc.enabled)
-      ? Math.max(-12, Math.min(0, activeMbc.thresh * 0.25))
-      : -1.0;
-    window.AndroidDSP.setLimiter(true, threshLimit);
+    window.AndroidDSP.setBbe(isHardCut ? 0 : (45 + mbcBoost), isHardCut ? 0 : (38 * paramRatio));
+    window.AndroidDSP.setLimiter(true, isHardCut ? -60.0 : 0.0);
   }
 
   function updateEqBand(idx, val, pushNative = true) {
     const graphicRatio = getStripScaleRatio('graphic');
-    const scaled = (Number(val) || 0) * graphicRatio;
+    const isHardCut = getMasterAttenuationFactor() <= 0;
+    const scaled = isHardCut ? -12 : ((Number(val) || 0) * graphicRatio);
     const clamped = Math.max(-12, Math.min(12, scaled));
     eqValues[idx] = clamped;
     if (pushNative && window.AndroidDSP) {
@@ -1971,19 +1997,30 @@
   function applyStripToEq(strip) {
     if (strip.id === 'graphic' || strip.id === 'xover') {
       reapplyAllActiveBands();
-      syncAndroid();
+      syncAndroid(true);
       return;
     }
     if (strip.id === 'param') {
       applyParamNodesToEq();
-      syncAndroid();
+      syncAndroid(true);
+      return;
+    }
+    if (strip.id === 'gain' || strip.id === 'main') {
+      if (getMasterAttenuationFactor() <= 0) {
+        for (let i = 0; i < freqTable31.length; i++) {
+          updateEqBand(i, -12, true);
+        }
+      } else {
+        reapplyAllActiveBands();
+      }
+      syncAndroid(true);
       return;
     }
     const effective = strip.on ? strip.val : 0;
     if (strip.bands && strip.bands.length > 0) {
       strip.bands.forEach(bIdx => updateEqBand(bIdx, effective, true));
     }
-    syncAndroid();
+    syncAndroid(false);
   }
 
   function drawCurve() {
@@ -2080,7 +2117,8 @@
 
         renderConsoleStrip(idx);
         applyStripToEq(s);
-        pulseVuOnTouch(45);
+        syncAndroid(false);
+        pulseVuOnTouch(52);
       };
 
       track.addEventListener('touchmove', e => {
@@ -2160,7 +2198,7 @@
   }
 
   function applyWayTrimGain(way) {
-    if (way.outGain <= -23.5) {
+    if (way.outGain <= -23.8) {
       for (let i = 0; i < freqTable31.length; i++) {
         const f = freqTable31[i];
         if (f >= way.hpf && f <= way.lpf) {
@@ -2170,7 +2208,7 @@
     } else {
       applyWayLevelToEq(way);
     }
-    syncAndroid();
+    syncAndroid(true);
   }
 
   function buildDlmsWays() {
@@ -2251,7 +2289,7 @@
         way.gain = Number((-12 + ratio * 24).toFixed(1));
         renderWayVisual(wIdx);
         applyWayLevelToEq(way);
-        syncAndroid();
+        syncAndroid(false);
         pulseVuOnTouch(48);
       };
 
@@ -2299,7 +2337,7 @@
     way.mute = !way.mute;
     renderWayVisual(wIdx);
     applyWayLevelToEq(way);
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(40);
   }
 
@@ -2307,7 +2345,7 @@
     const way = dlmsWays[wIdx];
     way.delay = Number(((way.delay + 0.5) % 10.5).toFixed(1));
     renderWayVisual(wIdx);
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(35);
   }
 
@@ -2396,14 +2434,14 @@
     way[type] = nextVal;
     renderXoverCard(wIdx);
     dlmsWays.forEach(applyWayLevelToEq);
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(36);
   }
 
   function cycleXoverSlope(wIdx) {
     dlmsWays[wIdx].slopeIdx = (dlmsWays[wIdx].slopeIdx + 1) % slopeOptions.length;
     renderXoverCard(wIdx);
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(30);
   }
 
@@ -2420,7 +2458,7 @@
       renderXoverCard(idx);
       applyWayLevelToEq(way);
     });
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(48);
   }
 
@@ -2445,7 +2483,7 @@
     const mapped31 = mapEq30To31(idx);
     const combined = (eq30L[idx] + eq30R[idx]) / 2;
     updateEqBand(mapped31, combined, true);
-    syncAndroid();
+    syncAndroid(false);
   }
 
   function renderEq30Band(ch, idx, val) {
@@ -2529,7 +2567,7 @@
         }
       }
       renderSideVolVisuals();
-      syncAndroid();
+      syncAndroid(false);
       pulseVuOnTouch(38);
     };
 
@@ -2565,7 +2603,7 @@
       state.volR = state.volL;
       syncStripById('rvol', state.volR);
       renderSideVolVisuals();
-      syncAndroid();
+      syncAndroid(true);
     }
   }
 
@@ -2585,7 +2623,7 @@
       renderEq30Band('R', i, v);
       updateEqBand(mapEq30To31(i), v, true);
     }
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(50);
   }
 
@@ -2769,7 +2807,7 @@
     paramNodes[state.selectedParamNode].type = typeStr;
     renderParamControls();
     applyParamNodesToEq();
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(35);
   }
 
@@ -2779,7 +2817,7 @@
     node.freq = Math.max(10, Math.min(20000, node.freq + dir * step));
     renderParamControls();
     applyParamNodesToEq();
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(35);
   }
 
@@ -2788,7 +2826,7 @@
     node.gain = Number(Math.max(-12, Math.min(12, node.gain + delta)).toFixed(1));
     renderParamControls();
     applyParamNodesToEq();
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(35);
   }
 
@@ -2797,7 +2835,7 @@
     node.q = Number(Math.max(0.2, Math.min(10, node.q + delta)).toFixed(2));
     renderParamControls();
     applyParamNodesToEq();
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(30);
   }
 
@@ -2809,7 +2847,7 @@
     paramNodes[4] = { name: 'Titik 5', type: 'HIGH SHELF', freq: 12000, gain: 0.6,  q: 0.80 };
     renderParamControls();
     applyParamNodesToEq();
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(40);
   }
 
@@ -2845,7 +2883,7 @@
       active.gain = clampedGain;
       renderParamControls();
       applyParamNodesToEq();
-      syncAndroid();
+      syncAndroid(false);
       pulseVuOnTouch(42);
     };
 
@@ -2871,7 +2909,7 @@
       paramNodes[state.selectedParamNode].freq = xRatioToFreq(r);
       renderParamControls();
       applyParamNodesToEq();
-      syncAndroid();
+      syncAndroid(false);
       pulseVuOnTouch(38);
     };
     fTrack.addEventListener('touchstart', e => moveFreqSlider(e.touches[0].clientX), { passive: true });
@@ -2884,7 +2922,7 @@
       paramNodes[state.selectedParamNode].gain = Number((-12 + r * 24).toFixed(1));
       renderParamControls();
       applyParamNodesToEq();
-      syncAndroid();
+      syncAndroid(false);
       pulseVuOnTouch(38);
     };
     gTrack.addEventListener('touchstart', e => moveGainSlider(e.touches[0].clientX), { passive: true });
@@ -2897,7 +2935,7 @@
       paramNodes[state.selectedParamNode].q = Number((0.2 + r * 9.8).toFixed(2));
       renderParamControls();
       applyParamNodesToEq();
-      syncAndroid();
+      syncAndroid(false);
       pulseVuOnTouch(34);
     };
     qTrack.addEventListener('touchstart', e => moveQSlider(e.touches[0].clientX), { passive: true });
@@ -2952,14 +2990,14 @@
     state.selectedMbcBand = mbcBands.length - 1;
     renderMbcAll();
     applyMbcToEq();
-    syncAndroid();
+    syncAndroid(true);
   }
 
   function toggleMbcMaster() {
     state.mbcEnabled = !state.mbcEnabled;
     renderMbcAll();
     applyMbcToEq();
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(40);
   }
 
@@ -2969,7 +3007,7 @@
     b.enabled = !b.enabled;
     renderMbcAll();
     applyMbcToEq();
-    syncAndroid();
+    syncAndroid(true);
     pulseVuOnTouch(36);
   }
 
@@ -3008,7 +3046,6 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Grid horizontal & dB labels (+20, +10, 0, -10, -20)
     const dbLevels = [20, 10, 0, -10, -20];
     ctx.strokeStyle = '#1c2331';
     ctx.lineWidth = 1;
@@ -3020,7 +3057,6 @@
       ctx.fillText((db > 0 ? '+' : '') + db, 6, y + 3);
     });
 
-    // Grid vertikal frekuensi (100, 1k, 10k)
     const fTicks = [100, 1000, 10000];
     fTicks.forEach(hz => {
       const x = freqToXRatio(hz) * w;
@@ -3028,7 +3064,6 @@
       ctx.fillText(hz >= 1000 ? (hz / 1000) + 'k' : String(hz), x - 8, h - 4);
     });
 
-    // Garis putus-putus cutoff tiap band
     mbcBands.forEach((b, idx) => {
       const cx = freqToXRatio(b.cutoff) * w;
       ctx.save();
@@ -3038,7 +3073,6 @@
       ctx.restore();
     });
 
-    // Spectrum fill abu-abu gelap
     const amp = (state.dspOn && state.mbcEnabled) ? (currentVuLevel / 100) : 0.1;
     ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
     ctx.beginPath();
@@ -3053,7 +3087,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Kurva utama putih terang
     ctx.strokeStyle = state.mbcEnabled ? '#f8fafc' : '#64748b';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -3067,7 +3100,6 @@
     }
     ctx.stroke();
 
-    // Marker segitiga biru di band aktif
     const activeBand = mbcBands[state.selectedMbcBand];
     if (activeBand) {
       const mx = freqToXRatio(activeBand.cutoff) * w;
@@ -3117,7 +3149,6 @@
       ctx.quadraticCurveTo((peakX + endX) * 0.5, topY + 8, endX, baseY);
       ctx.stroke();
 
-      // Badge A & R
       [['A', peakX * 0.55], ['R', endX]].forEach(([lbl, lx]) => {
         ctx.fillStyle = '#1e293b';
         ctx.strokeStyle = '#94a3b8';
@@ -3154,7 +3185,6 @@
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
 
-      // Garis threshold putus-putus
       const thY = h * 0.55;
       ctx.save();
       ctx.setLineDash([2, 2]);
@@ -3162,7 +3192,6 @@
       ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(w, thY); ctx.stroke();
       ctx.restore();
 
-      // Kurva transfer (gate di kiri bawah, kompresor di kanan atas)
       const gateSlope = Math.min(2.2, Math.max(0.4, b.gateRatio * 0.75));
       const compSlope = Math.min(1.0, Math.max(0.2, 1 / Math.max(1, b.ratio)));
       ctx.strokeStyle = '#f8fafc';
@@ -3203,7 +3232,7 @@
       b[keyName] = decimals === 0 ? Math.round(raw) : Number(raw.toFixed(decimals));
       renderMbcAll();
       applyMbcToEq();
-      syncAndroid();
+      syncAndroid(false);
       pulseVuOnTouch(36);
     };
 
@@ -3310,7 +3339,7 @@
   initMbcSliders();
   renderMbcAll();
   drawCurve();
-  setTimeout(syncAndroid, 300);
+  setTimeout(() => syncAndroid(true), 300);
 </script>
 </body>
 </html>
