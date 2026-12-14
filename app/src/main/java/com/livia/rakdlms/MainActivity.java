@@ -170,12 +170,16 @@ public class MainActivity extends AppCompatActivity {
         }
         try {
             if (visualizer != null) {
-                visualizer.release();
+                try { visualizer.setEnabled(false); } catch (Exception ignored) {}
+                try { visualizer.release(); } catch (Exception ignored) {}
                 visualizer = null;
             }
+
             visualizer = new Visualizer(0);
-            int[] captureRange = Visualizer.getCaptureSizeRange();
-            visualizer.setCaptureSize(captureRange[1]);
+            try {
+                int[] captureRange = Visualizer.getCaptureSizeRange();
+                visualizer.setCaptureSize(captureRange[1]);
+            } catch (Exception ignored) {}
 
             int safeRate = Math.max(1000, Visualizer.getMaxCaptureRate() / 4);
             visualizer.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
@@ -183,14 +187,18 @@ public class MainActivity extends AppCompatActivity {
                 public void onWaveFormDataCapture(Visualizer vis, byte[] waveform, int samplingRate) {
                     if (waveform == null || waveform.length == 0) return;
                     long sum = 0;
+                    int peak = 0;
                     for (byte b : waveform) {
-                        int val = (b & 0xFF) - 128;
+                        int val = Math.abs((b & 0xFF) - 128);
+                        if (val > peak) peak = val;
                         sum += (long) val * val;
                     }
                     double rms = Math.sqrt((double) sum / waveform.length) / 128.0;
-                    final int level = Math.min(100, (int) (rms * 1200));
+                    double peakNorm = peak / 128.0;
+                    final int level = Math.min(100, Math.max((int) (rms * 2200), (int) (peakNorm * 140)));
+
                     runOnUiThread(() -> {
-                        if (webView != null) {
+                        if (webView != null && level > 1) {
                             webView.evaluateJavascript(
                                     "if (typeof window.updateVuFromAndroid === 'function') { window.updateVuFromAndroid(" + level + "); }",
                                     null
@@ -203,6 +211,7 @@ public class MainActivity extends AppCompatActivity {
                 public void onFftDataCapture(Visualizer vis, byte[] fft, int samplingRate) {
                 }
             }, safeRate, true, false);
+
             visualizer.setEnabled(true);
         } catch (Exception e) {
             e.printStackTrace();
