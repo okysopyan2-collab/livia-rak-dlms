@@ -1011,8 +1011,27 @@
   buildHorizBar('rmsBar');
   buildHorizBar('peakBar');
 
+  function getMasterAttenuationFactor() {
+    const inGain = getStripVal('gain');
+    const mainGain = getStripVal('main');
+    const lVol = consoleStrips.find(s => s.id === 'lvol');
+    const rVol = consoleStrips.find(s => s.id === 'rvol');
+    const volL = (lVol && lVol.on) ? lVol.val : 0;
+    const volR = (rVol && rVol.on) ? rVol.val : 0;
+    const sideAvg = (volL + volR) / 2;
+
+    if (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5) {
+      return 0.05;
+    }
+    const minDb = Math.min(inGain, mainGain, sideAvg);
+    if (minDb <= -20) return 0.2;
+    return 1.0;
+  }
+
   function renderVuLeds(level) {
-    currentVuLevel = Math.max(0, Math.min(100, Number(level) || 0));
+    const atten = getMasterAttenuationFactor();
+    const scaledLevel = atten <= 0.05 ? Math.min(3, Number(level) || 0) : (Number(level) || 0);
+    currentVuLevel = Math.max(0, Math.min(100, scaledLevel));
     if (currentVuLevel >= peakHoldLevel) peakHoldLevel = currentVuLevel;
     else peakHoldLevel = Math.max(currentVuLevel, peakHoldLevel - 2);
 
@@ -1090,10 +1109,12 @@
       return;
     }
 
+    const atten = getMasterAttenuationFactor();
     simPhase += 0.35;
     const waveA = Math.abs(Math.sin(simPhase)) * 58;
     const waveB = Math.abs(Math.cos(simPhase * 0.55)) * 24;
-    const targetLevel = Math.min(82, Math.max(12, Math.round(waveA + waveB)));
+    const rawTarget = Math.min(82, Math.max(12, Math.round(waveA + waveB)));
+    const targetLevel = Math.max(2, Math.round(rawTarget * atten));
     const smoothLevel = currentVuLevel + (targetLevel - currentVuLevel) * 0.35;
     renderVuLeds(smoothLevel);
   }, 85);
@@ -1109,9 +1130,10 @@
     const inGain = getStripVal('gain');
     const mainGain = getStripVal('main');
     const sideAvg = (state.volL + state.volR) / 2;
-    const totalOut = Math.max(-36, Math.min(6, sideAvg + mainGain));
-    window.AndroidDSP.setMaster(inGain, totalOut);
-    window.AndroidDSP.setBbe(35, 40);
+    const isMutedLow = (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5);
+    const totalOut = isMutedLow ? -36 : Math.max(-36, Math.min(6, sideAvg + mainGain));
+    window.AndroidDSP.setMaster(isMutedLow ? -36 : inGain, totalOut);
+    window.AndroidDSP.setBbe(isMutedLow ? 0 : 35, isMutedLow ? 0 : 40);
     window.AndroidDSP.setLimiter(true, -3.0);
   }
 
