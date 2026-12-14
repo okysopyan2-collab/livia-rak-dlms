@@ -31,8 +31,8 @@ public class MainActivity extends AppCompatActivity {
 
     private float currentInputGain = -2f;
     private float currentMasterGain = 0f;
-    private float bbeLoContour = 20f;
-    private float bbeProcess = 25f;
+    private float bbeLoContour = 25f;
+    private float bbeProcess = 30f;
     private boolean dspEnabled = true;
 
     private static final float[] FREQ_31 = {
@@ -239,13 +239,26 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private float getAverageGainForRange(int startIdx, int endIdx) {
+        int s = Math.max(0, startIdx);
+        int e = Math.min(FREQ_31.length - 1, endIdx);
+        if (e < s) return userEqGains[s];
+        float sum = 0f;
+        int count = 0;
+        for (int i = s; i <= e; i++) {
+            sum += userEqGains[i];
+            count++;
+        }
+        return count > 0 ? (sum / count) : 0f;
+    }
+
     private float getComputedBandGain(int bandIndex) {
         float bbeBoost = 0f;
         if (bandIndex >= 3 && bandIndex <= 9) {
-            bbeBoost += (bbeLoContour / 100f) * 4.5f;
+            bbeBoost += (bbeLoContour / 100f) * 5.0f;
         }
         if (bandIndex >= 22 && bandIndex <= 29) {
-            bbeBoost += (bbeProcess / 100f) * 5.0f;
+            bbeBoost += (bbeProcess / 100f) * 5.5f;
         }
         return Math.max(-12f, Math.min(12f, userEqGains[bandIndex] + bbeBoost));
     }
@@ -274,17 +287,16 @@ public class MainActivity extends AppCompatActivity {
 
                 for (short b = 0; b < numBands; b++) {
                     int centerHz = globalEq.getCenterFreq(b) / 1000;
-                    int nearestIdx = 0;
-                    float bestDiff = Math.abs(FREQ_31[0] - centerHz);
-                    for (int i = 1; i < FREQ_31.length; i++) {
-                        float diff = Math.abs(FREQ_31[i] - centerHz);
-                        if (diff < bestDiff) {
-                            bestDiff = diff;
-                            nearestIdx = i;
-                        }
+                    float bandDb;
+                    if (centerHz < 200) {
+                        bandDb = getAverageGainForRange(1, 9) + ((bbeLoContour / 100f) * 4.0f);
+                    } else if (centerHz < 1500) {
+                        bandDb = getAverageGainForRange(10, 19);
+                    } else {
+                        bandDb = getAverageGainForRange(20, 30) + ((bbeProcess / 100f) * 4.5f);
                     }
-                    float gainDb = getComputedBandGain(nearestIdx);
-                    short levelMb = (short) Math.max(minMb, Math.min(maxMb, Math.round(gainDb * 100f)));
+                    bandDb = Math.max(-12f, Math.min(12f, bandDb));
+                    short levelMb = (short) Math.max(minMb, Math.min(maxMb, Math.round(bandDb * 100f)));
                     globalEq.setBandLevel(b, levelMb);
                 }
             } catch (Exception e) {
