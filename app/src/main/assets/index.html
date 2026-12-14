@@ -116,7 +116,27 @@
     letter-spacing: 0.6px;
   }
 
-  /* TAB 1: MIXER — VU METER DI ATAS KONSOL MIXER */
+  /* LED VU UMUM */
+  .vert-vu {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+  }
+  .v-led {
+    width: 4px;
+    height: 7px;
+    background: #14331f;
+    border-radius: 1px;
+    transition: background 60ms linear, box-shadow 60ms linear;
+  }
+  .v-led.dim-y { background: #332b10; }
+  .v-led.dim-r { background: #361414; }
+  .v-led.on-g { background: #22c55e; box-shadow: 0 0 3px rgba(34, 197, 94, 0.65); }
+  .v-led.on-a { background: #f59e0b; box-shadow: 0 0 3px rgba(245, 158, 11, 0.7); }
+  .v-led.on-y { background: #eab308; box-shadow: 0 0 3px rgba(234, 179, 8, 0.7); }
+  .v-led.on-r { background: #ef4444; box-shadow: 0 0 4px rgba(239, 68, 68, 0.85); }
+
+  /* TAB 1: MIXER */
   .mixer-top-vu-grid {
     display: grid;
     grid-template-columns: 220px 1fr 220px;
@@ -389,7 +409,7 @@
     white-space: nowrap;
   }
 
-  /* TAB 2: DLMS (GAIN = INPUT TRIM AMBER, LVL = OUTPUT LEVEL CYAN) */
+  /* TAB 2: DLMS (GAIN & LVL + LED VU PER GAIN & LVL) */
   .dlms-grid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
@@ -399,7 +419,7 @@
     background: #11151d;
     border: 1px solid #262f40;
     border-radius: 5px;
-    padding: 6px 4px;
+    padding: 6px 3px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -421,7 +441,7 @@
   }
   .dlms-fader-pair {
     display: flex;
-    gap: 6px;
+    gap: 5px;
     align-items: flex-start;
     justify-content: center;
     width: 100%;
@@ -458,9 +478,22 @@
     margin: 1px 0 3px;
     white-space: nowrap;
   }
+  .dlms-fader-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .dlms-vu {
+    height: 106px;
+  }
+  .dlms-vu .v-led {
+    width: 3px;
+    height: 6px;
+  }
   .fader-track {
     position: relative;
-    width: 28px;
+    width: 24px;
     height: 112px;
     background: #07090d;
     border: 1px solid #283142;
@@ -640,10 +673,10 @@
     cursor: pointer;
   }
 
-  /* TAB 4: EQUALIZER */
+  /* TAB 4: EQUALIZER (LED VU DI L/R VOL + LED VU DI TENGAH SETIAP FADER GRAPHIC EQ) */
   .stereo-eq-layout {
     display: grid;
-    grid-template-columns: 52px 1fr 52px;
+    grid-template-columns: 60px 1fr 60px;
     gap: 6px;
     align-items: stretch;
   }
@@ -673,11 +706,19 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 3px;
     height: 150px;
+  }
+  .lr-vu {
+    height: 138px;
+  }
+  .lr-vu .v-led {
+    width: 4px;
+    height: 8px;
   }
   .side-track {
     position: relative;
-    width: 28px;
+    width: 24px;
     height: 144px;
     background: #07090d;
     border: 1px solid #283142;
@@ -736,11 +777,11 @@
     padding-bottom: 2px;
   }
   .s-band {
-    min-width: 28px;
+    min-width: 34px;
     background: #0c0f16;
     border: 1px solid #1f2737;
     border-radius: 3px;
-    padding: 3px 1px;
+    padding: 3px 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -750,13 +791,28 @@
     color: #7ee787;
     font-weight: 700;
   }
+  .s-fader-mid-wrap {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin: 2px 0;
+  }
+  .eq-mid-vu {
+    height: 60px;
+    gap: 1px;
+  }
+  .eq-mid-vu .v-led {
+    width: 3px;
+    height: 5px;
+  }
   .s-track {
     position: relative;
     width: 18px;
     height: 62px;
     background: #06080c;
     border-radius: 2px;
-    margin: 2px 0;
     touch-action: none;
   }
   .s-cap {
@@ -877,7 +933,7 @@
 <div class="tab-panel" id="panel-dlms">
   <div class="rack-unit">
     <div class="unit-label">
-      <span>DLMS 5-WAY + SUB (IN GAIN TRIM & OUT LVL INDEPENDENT)</span>
+      <span>DLMS 5-WAY + SUB (IN GAIN TRIM & OUT LVL + LED VU)</span>
       <span>6 PATH</span>
     </div>
     <div class="preset-bar">
@@ -890,7 +946,7 @@
   <div class="rack-unit">
     <div class="unit-label">
       <span>GAIN = INPUT DRIVE (-24..+12) · LVL = OUTPUT LEVEL (-12..+12)</span>
-      <span>dB / ms</span>
+      <span>dB / VU</span>
     </div>
     <div class="dlms-grid" id="dlmsGrid"></div>
   </div>
@@ -923,7 +979,7 @@
 <div class="tab-panel" id="panel-eq">
   <div class="rack-unit">
     <div class="unit-label">
-      <span>GRAPHIC EQUALIZER — 30 BAND L/R</span>
+      <span>GRAPHIC EQUALIZER — 30 BAND L/R + L/R VOL VU</span>
       <span>±12 dB</span>
     </div>
     <div class="preset-bar">
@@ -939,6 +995,7 @@
         <div class="side-vol-title">L VOL</div>
         <div class="side-vol-val" id="lblVolL">0.0</div>
         <div class="side-fader-row">
+          <div class="vert-vu lr-vu" id="vuVolL"></div>
           <div class="side-track" id="trackVolL">
             <div class="fader-slot"></div>
             <div class="side-cap" id="capVolL"></div>
@@ -972,6 +1029,7 @@
             <div class="fader-slot"></div>
             <div class="side-cap" id="capVolR"></div>
           </div>
+          <div class="vert-vu lr-vu" id="vuVolR"></div>
         </div>
       </div>
     </div>
@@ -987,7 +1045,6 @@
     selectedStrip: 0
   };
 
-  // Urutan strip mixer: GRAPHIC, PARAM, XOVER (persen 0..100%), lalu LOW, MID, HIGH, BASS, GAIN, L VOL, R VOL, MAIN
   const consoleStrips = [
     { id: 'graphic', name: 'GRAPHIC', color: '#38bdf8', min: 0,   max: 100, val: 100,  unit: '%',  on: true, bands: [] },
     { id: 'param',   name: 'PARAM',   color: '#c084fc', min: 0,   max: 100, val: 100,  unit: '%',  on: true, bands: [10,11,12,13,14,15,16,17,18] },
@@ -1057,6 +1114,44 @@
     }
   }
 
+  function buildVertVuLeds(containerId, count, isAmberMode = false) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const d = document.createElement('div');
+      d.className = 'v-led';
+      const ratio = i / count;
+      if (ratio >= 0.83) d.classList.add('dim-r');
+      else if (ratio >= 0.58) d.classList.add('dim-y');
+      if (isAmberMode && ratio < 0.58) d.style.background = '#332208';
+      el.appendChild(d);
+    }
+  }
+
+  function paintVertVu(containerId, levelPct, isAmberMode = false) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const cells = el.children;
+    const total = cells.length;
+    const clamped = Math.max(0, Math.min(100, Number(levelPct) || 0));
+    const lit = Math.round((clamped / 100) * total);
+    for (let i = 0; i < total; i++) {
+      const ratio = i / total;
+      cells[i].className = 'v-led';
+      cells[i].style.background = '';
+      if (ratio >= 0.83) cells[i].classList.add('dim-r');
+      else if (ratio >= 0.58) cells[i].classList.add('dim-y');
+      else if (isAmberMode) cells[i].style.background = '#332208';
+
+      if (i < lit) {
+        if (i >= Math.floor(total * 0.83)) cells[i].classList.add('on-r');
+        else if (i >= Math.floor(total * 0.58)) cells[i].classList.add('on-y');
+        else cells[i].classList.add(isAmberMode ? 'on-a' : 'on-g');
+      }
+    }
+  }
+
   function buildHorizBar(id) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -1101,6 +1196,52 @@
     const minDb = Math.min(inGain, mainGain, sideAvg, dlmsTrimAvg);
     if (minDb <= -20) return 0.2;
     return 1.0;
+  }
+
+  function renderAllSubMeters(level) {
+    // 1. DLMS GAIN & LVL LED VU per way
+    dlmsWays.forEach((way, wIdx) => {
+      if (way.mute || !state.dspOn) {
+        paintVertVu(`dlms-vu-gain-${wIdx}`, 0, true);
+        paintVertVu(`dlms-vu-lvl-${wIdx}`, 0, false);
+        return;
+      }
+      const gainNorm = ((way.outGain + 24) / 36);
+      const lvlNorm = ((way.gain + 12) / 24);
+      const waveOffset = Math.sin(simPhase + wIdx * 0.8) * 10;
+      const gLevel = Math.max(4, Math.min(100, (level * (0.35 + gainNorm * 0.85)) + waveOffset));
+      const lLevel = Math.max(4, Math.min(100, (level * (0.35 + lvlNorm * 0.85)) - waveOffset * 0.7));
+      paintVertVu(`dlms-vu-gain-${wIdx}`, gLevel, true);
+      paintVertVu(`dlms-vu-lvl-${wIdx}`, lLevel, false);
+    });
+
+    // 2. Equalizer L VOL & R VOL LED VU
+    if (!state.dspOn) {
+      paintVertVu('vuVolL', 0, false);
+      paintVertVu('vuVolR', 0, false);
+    } else {
+      const lScale = Math.max(0.05, Math.min(1.3, (state.volL + 24) / 24));
+      const rScale = Math.max(0.05, Math.min(1.3, (state.volR + 24) / 24));
+      paintVertVu('vuVolL', level * lScale, false);
+      paintVertVu('vuVolR', Math.max(0, level - 3) * rScale, false);
+    }
+
+    // 3. Graphic Equalizer 30-Band L & R mid-fader LED VU
+    const graphicRatio = getStripScaleRatio('graphic');
+    for (let i = 0; i < 30; i++) {
+      if (!state.dspOn || graphicRatio <= 0) {
+        paintVertVu(`eq-vu-L-${i}`, 0, false);
+        paintVertVu(`eq-vu-R-${i}`, 0, false);
+        continue;
+      }
+      const bandBoostL = 1 + (eq30L[i] / 12) * 0.65;
+      const bandBoostR = 1 + (eq30R[i] / 12) * 0.65;
+      const specShape = 0.65 + 0.35 * Math.abs(Math.sin((i / 29) * Math.PI + simPhase * 0.5));
+      const vL = Math.max(4, Math.min(100, level * specShape * bandBoostL * graphicRatio));
+      const vR = Math.max(4, Math.min(100, level * specShape * bandBoostR * graphicRatio));
+      paintVertVu(`eq-vu-L-${i}`, vL, false);
+      paintVertVu(`eq-vu-R-${i}`, vR, false);
+    }
   }
 
   function renderVuLeds(level) {
@@ -1150,6 +1291,8 @@
         }
       }
     });
+
+    renderAllSubMeters(currentVuLevel);
   }
 
   window.updateVuFromAndroid = function(level) {
@@ -1462,17 +1605,23 @@
           <div class="dlms-fader-col">
             <div class="dlms-fader-tag-gain">GAIN</div>
             <div class="dlms-fader-val-gain" id="dlms-outgain-lbl-${wIdx}">${way.outGain > 0 ? '+' : ''}${way.outGain.toFixed(1)}</div>
-            <div class="fader-track gain-track" id="dlms-outgain-track-${wIdx}">
-              <div class="fader-slot"></div>
-              <div class="fader-cap gain-cap" id="dlms-outgain-cap-${wIdx}"></div>
+            <div class="dlms-fader-row">
+              <div class="vert-vu dlms-vu" id="dlms-vu-gain-${wIdx}"></div>
+              <div class="fader-track gain-track" id="dlms-outgain-track-${wIdx}">
+                <div class="fader-slot"></div>
+                <div class="fader-cap gain-cap" id="dlms-outgain-cap-${wIdx}"></div>
+              </div>
             </div>
           </div>
           <div class="dlms-fader-col">
             <div class="dlms-fader-tag-lvl">LVL</div>
             <div class="dlms-fader-val-lvl" id="dlms-gain-lbl-${wIdx}">${way.gain > 0 ? '+' : ''}${way.gain.toFixed(1)}</div>
-            <div class="fader-track lvl-track" id="dlms-track-${wIdx}">
-              <div class="fader-slot"></div>
-              <div class="fader-cap lvl-cap" id="dlms-cap-${wIdx}"></div>
+            <div class="dlms-fader-row">
+              <div class="vert-vu dlms-vu" id="dlms-vu-lvl-${wIdx}"></div>
+              <div class="fader-track lvl-track" id="dlms-track-${wIdx}">
+                <div class="fader-slot"></div>
+                <div class="fader-cap lvl-cap" id="dlms-cap-${wIdx}"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -1488,6 +1637,9 @@
         </div>
       `;
       grid.appendChild(card);
+
+      buildVertVuLeds(`dlms-vu-gain-${wIdx}`, 12, true);
+      buildVertVuLeds(`dlms-vu-lvl-${wIdx}`, 12, false);
 
       const outGainTrack = document.getElementById('dlms-outgain-track-' + wIdx);
       const moveOutGain = (clientY) => {
@@ -1730,13 +1882,18 @@
       band.className = 's-band';
       band.innerHTML = `
         <div class="s-val" id="s-val-${ch}-${idx}">0.0</div>
-        <div class="s-track" id="s-track-${ch}-${idx}">
-          <div class="fader-slot"></div>
-          <div class="s-cap" id="s-cap-${ch}-${idx}" style="top:50%"></div>
+        <div class="s-fader-mid-wrap">
+          <div class="vert-vu eq-mid-vu" id="eq-vu-${ch}-${idx}"></div>
+          <div class="s-track" id="s-track-${ch}-${idx}">
+            <div class="fader-slot"></div>
+            <div class="s-cap" id="s-cap-${ch}-${idx}" style="top:50%"></div>
+          </div>
         </div>
         <div class="s-freq">${f}</div>
       `;
       strip.appendChild(band);
+
+      buildVertVuLeds(`eq-vu-${ch}-${idx}`, 9, false);
 
       const track = document.getElementById(`s-track-${ch}-${idx}`);
       const moveBand = (clientY) => {
@@ -1873,6 +2030,8 @@
     if (window.AndroidDSP) window.AndroidDSP.openExternalYouTube();
   }
 
+  buildVertVuLeds('vuVolL', 14, false);
+  buildVertVuLeds('vuVolR', 14, false);
   buildConsoleStrips();
   buildDlmsWays();
   buildXoverGrid();
