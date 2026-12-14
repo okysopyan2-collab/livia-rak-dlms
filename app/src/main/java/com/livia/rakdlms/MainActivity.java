@@ -31,8 +31,8 @@ public class MainActivity extends AppCompatActivity {
 
     private float currentInputGain = -2f;
     private float currentMasterGain = 0f;
-    private float bbeLoContour = 35f;
-    private float bbeProcess = 40f;
+    private float bbeLoContour = 55f;
+    private float bbeProcess = 35f;
     private boolean dspEnabled = true;
 
     private static final float[] FREQ_31 = {
@@ -257,18 +257,19 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         float avg = count > 0 ? (sum / count) : 0f;
-        return (avg * 0.45f) + (signedMax * 0.55f);
+        return (avg * 0.35f) + (signedMax * 0.65f);
     }
 
     private float getComputedBandGain(int bandIndex) {
         float bbeBoost = 0f;
-        if (bandIndex >= 2 && bandIndex <= 9) {
-            bbeBoost += (bbeLoContour / 100f) * 6.0f;
+        if (bandIndex >= 0 && bandIndex <= 10) {
+            bbeBoost += (bbeLoContour / 100f) * 8.5f;
         }
         if (bandIndex >= 21 && bandIndex <= 30) {
-            bbeBoost += (bbeProcess / 100f) * 6.5f;
+            bbeBoost += (bbeProcess / 100f) * 5.0f;
         }
-        return Math.max(-12f, Math.min(12f, userEqGains[bandIndex] * 1.2f + bbeBoost));
+        float lowScale = (bandIndex <= 10) ? 1.35f : 1.2f;
+        return Math.max(-12f, Math.min(12f, userEqGains[bandIndex] * lowScale + bbeBoost));
     }
 
     private void applyAllEqAndBbe() {
@@ -296,12 +297,12 @@ public class MainActivity extends AppCompatActivity {
                 for (short b = 0; b < numBands; b++) {
                     int centerHz = globalEq.getCenterFreq(b) / 1000;
                     float bandDb;
-                    if (centerHz < 220) {
-                        bandDb = getPeakOrAverageGainForRange(1, 9) * 1.25f + ((bbeLoContour / 100f) * 5.0f);
+                    if (centerHz < 240) {
+                        bandDb = getPeakOrAverageGainForRange(0, 10) * 1.4f + ((bbeLoContour / 100f) * 8.0f);
                     } else if (centerHz < 1600) {
-                        bandDb = getPeakOrAverageGainForRange(10, 19) * 1.25f;
+                        bandDb = getPeakOrAverageGainForRange(11, 19) * 1.2f;
                     } else {
-                        bandDb = getPeakOrAverageGainForRange(20, 30) * 1.25f + ((bbeProcess / 100f) * 5.5f);
+                        bandDb = getPeakOrAverageGainForRange(20, 30) * 1.2f + ((bbeProcess / 100f) * 4.5f);
                     }
                     bandDb = Math.max(-12f, Math.min(12f, bandDb));
                     short levelMb = (short) Math.max(minMb, Math.min(maxMb, Math.round(bandDb * 100f)));
