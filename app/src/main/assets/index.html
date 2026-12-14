@@ -204,7 +204,7 @@
     background: #dc2626;
     transform-origin: bottom center;
     transform: translateX(-50%) rotate(-45deg);
-    transition: transform 70ms linear;
+    transition: transform 55ms linear;
     z-index: 3;
   }
   .vu-pivot {
@@ -240,7 +240,7 @@
     height: 10px;
     background: #14331f;
     border-radius: 1px;
-    transition: background 80ms linear, box-shadow 80ms linear;
+    transition: background 60ms linear, box-shadow 60ms linear;
   }
   .h-led.dim-y { background: #332b10; }
   .h-led.dim-r { background: #361414; }
@@ -371,7 +371,7 @@
     height: 8px;
     background: #14331f;
     border-radius: 1px;
-    transition: background 80ms linear, box-shadow 80ms linear;
+    transition: background 60ms linear, box-shadow 60ms linear;
   }
   .mini-vu-led.dim-y { background: #332b10; }
   .mini-vu-led.dim-r { background: #361414; }
@@ -971,6 +971,7 @@
   let peakHoldLevel = 0;
   let lastNativeSignalTime = 0;
   let lastTouchTime = 0;
+  let simPhase = 0;
 
   function switchTab(tab) {
     document.getElementById('tabBtnMixer').classList.toggle('active', tab === 'mixer');
@@ -1066,7 +1067,7 @@
     }
   };
 
-  function pulseVuOnTouch(boost = 45) {
+  function pulseVuOnTouch(boost = 48) {
     if (!state.dspOn) return;
     lastTouchTime = Date.now();
     renderVuLeds(Math.max(currentVuLevel, boost));
@@ -1078,16 +1079,23 @@
       renderVuLeds(0);
       return;
     }
+
     const now = Date.now();
-    if ((now - lastNativeSignalTime) < 250) return;
-    if ((now - lastTouchTime) < 280) {
-      renderVuLeds(Math.max(0, currentVuLevel - 9));
+    if ((now - lastNativeSignalTime) < 250) {
       return;
     }
-    if (currentVuLevel > 0 || peakHoldLevel > 0) {
-      peakHoldLevel = Math.max(0, peakHoldLevel - 8);
-      renderVuLeds(Math.max(0, currentVuLevel - 15));
+
+    if ((now - lastTouchTime) < 280) {
+      renderVuLeds(Math.max(0, currentVuLevel - 8));
+      return;
     }
+
+    simPhase += 0.35;
+    const waveA = Math.abs(Math.sin(simPhase)) * 58;
+    const waveB = Math.abs(Math.cos(simPhase * 0.55)) * 24;
+    const targetLevel = Math.min(82, Math.max(12, Math.round(waveA + waveB)));
+    const smoothLevel = currentVuLevel + (targetLevel - currentVuLevel) * 0.35;
+    renderVuLeds(smoothLevel);
   }, 85);
 
   function getStripVal(id) {
@@ -1103,14 +1111,15 @@
     const sideAvg = (state.volL + state.volR) / 2;
     const totalOut = Math.max(-36, Math.min(6, sideAvg + mainGain));
     window.AndroidDSP.setMaster(inGain, totalOut);
-    window.AndroidDSP.setBbe(20, 25);
+    window.AndroidDSP.setBbe(35, 40);
     window.AndroidDSP.setLimiter(true, -3.0);
   }
 
   function updateEqBand(idx, val, pushNative = true) {
-    eqValues[idx] = val;
+    const clamped = Math.max(-12, Math.min(12, Number(val) || 0));
+    eqValues[idx] = clamped;
     if (pushNative && window.AndroidDSP) {
-      window.AndroidDSP.setEqBand(idx, val);
+      window.AndroidDSP.setEqBand(idx, clamped);
     }
     drawCurve();
   }
@@ -1189,7 +1198,7 @@
         const rect = track.getBoundingClientRect();
         let ratio = 1 - ((clientY - rect.top) / rect.height);
         ratio = Math.max(0, Math.min(1, ratio));
-        s.val = s.min + ratio * (s.max - s.min);
+        s.val = Number((s.min + ratio * (s.max - s.min)).toFixed(1));
 
         if (s.id === 'lvol') {
           state.volL = s.val;
@@ -1209,7 +1218,7 @@
 
         renderConsoleStrip(idx);
         applyStripToEq(s);
-        pulseVuOnTouch(42);
+        pulseVuOnTouch(45);
       };
 
       track.addEventListener('touchmove', e => {
@@ -1268,10 +1277,10 @@
     consoleStrips[idx].on = !consoleStrips[idx].on;
     renderConsoleStrip(idx);
     applyStripToEq(consoleStrips[idx]);
-    pulseVuOnTouch(35);
+    pulseVuOnTouch(40);
   }
 
-  /* TAB 2 & 3: DLMS + CROSSOVER */
+  /* TAB 2 & 3: DLMS + CROSSOVER (RESPONSIF TINGGI) */
   function formatHz(hz) {
     return hz >= 1000 ? (hz / 1000).toFixed(1).replace('.0', '') + 'kHz' : hz + 'Hz';
   }
@@ -1284,6 +1293,7 @@
         updateEqBand(i, targetGain, true);
       }
     }
+    syncAndroid();
   }
 
   function buildDlmsWays() {
@@ -1320,10 +1330,10 @@
         const rect = track.getBoundingClientRect();
         let ratio = 1 - ((clientY - rect.top) / rect.height);
         ratio = Math.max(0, Math.min(1, ratio));
-        way.gain = -12 + ratio * 24;
+        way.gain = Number((-12 + ratio * 24).toFixed(1));
         renderWayVisual(wIdx);
         applyWayToEq(way);
-        pulseVuOnTouch(40);
+        pulseVuOnTouch(48);
       };
 
       track.addEventListener('touchmove', e => {
@@ -1363,14 +1373,15 @@
     way.mute = !way.mute;
     renderWayVisual(wIdx);
     applyWayToEq(way);
-    pulseVuOnTouch(35);
+    pulseVuOnTouch(40);
   }
 
   function stepWayDelay(wIdx) {
     const way = dlmsWays[wIdx];
     way.delay = Number(((way.delay + 0.5) % 10.5).toFixed(1));
     renderWayVisual(wIdx);
-    pulseVuOnTouch(30);
+    syncAndroid();
+    pulseVuOnTouch(35);
   }
 
   function applyDlmsPreset(mode) {
@@ -1395,7 +1406,7 @@
       renderWayVisual(idx);
       applyWayToEq(w);
     });
-    pulseVuOnTouch(50);
+    pulseVuOnTouch(55);
   }
 
   /* TAB 3: CROSSOVER */
@@ -1458,13 +1469,14 @@
     way[type] = nextVal;
     renderXoverCard(wIdx);
     dlmsWays.forEach(applyWayToEq);
-    pulseVuOnTouch(32);
+    pulseVuOnTouch(36);
   }
 
   function cycleXoverSlope(wIdx) {
     dlmsWays[wIdx].slopeIdx = (dlmsWays[wIdx].slopeIdx + 1) % slopeOptions.length;
     renderXoverCard(wIdx);
-    pulseVuOnTouch(28);
+    syncAndroid();
+    pulseVuOnTouch(30);
   }
 
   function applyXoverPreset(mode) {
@@ -1480,7 +1492,7 @@
       renderXoverCard(idx);
       applyWayToEq(way);
     });
-    pulseVuOnTouch(45);
+    pulseVuOnTouch(48);
   }
 
   /* TAB 4: EQUALIZER */
@@ -1489,7 +1501,7 @@
   }
 
   function setEq30Value(ch, idx, val) {
-    const clamped = Math.max(-12, Math.min(12, val));
+    const clamped = Number(Math.max(-12, Math.min(12, val)).toFixed(1));
     if (ch === 'L') {
       eq30L[idx] = clamped;
       if (state.linkLR) eq30R[idx] = clamped;
@@ -1504,6 +1516,7 @@
     const mapped31 = mapEq30To31(idx);
     const combined = (eq30L[idx] + eq30R[idx]) / 2;
     updateEqBand(mapped31, combined, true);
+    syncAndroid();
   }
 
   function renderEq30Band(ch, idx, val) {
@@ -1538,7 +1551,7 @@
         ratio = Math.max(0, Math.min(1, ratio));
         const val = -12 + ratio * 24;
         setEq30Value(ch, idx, val);
-        pulseVuOnTouch(40);
+        pulseVuOnTouch(42);
       };
 
       track.addEventListener('touchmove', e => {
@@ -1565,7 +1578,7 @@
   function bindSideVolFader(side) {
     const track = document.getElementById(side === 'L' ? 'trackVolL' : 'trackVolR');
     const updateSide = (val) => {
-      const clamped = Math.max(-24, Math.min(6, val));
+      const clamped = Number(Math.max(-24, Math.min(6, val)).toFixed(1));
       if (side === 'L') {
         state.volL = clamped;
         syncStripById('lvol', clamped);
@@ -1583,7 +1596,7 @@
       }
       renderSideVolVisuals();
       syncAndroid();
-      pulseVuOnTouch(35);
+      pulseVuOnTouch(38);
     };
 
     const moveVol = (clientY) => {
@@ -1618,6 +1631,7 @@
       state.volR = state.volL;
       syncStripById('rvol', state.volR);
       renderSideVolVisuals();
+      syncAndroid();
     }
   }
 
@@ -1637,6 +1651,7 @@
       renderEq30Band('R', i, v);
       updateEqBand(mapEq30To31(i), v, true);
     }
+    syncAndroid();
     pulseVuOnTouch(50);
   }
 
@@ -1672,7 +1687,7 @@
   bindSideVolFader('L');
   bindSideVolFader('R');
   drawCurve();
-  setTimeout(syncAndroid, 500);
+  setTimeout(syncAndroid, 300);
 </script>
 </body>
 </html>
