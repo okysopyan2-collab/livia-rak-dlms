@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LIVIA RAK DLMS — 4 TAB CONSOLE</title>
+<title>LIVIA RAK DLMS — 5 TAB CONSOLE</title>
 <style>
   * {
     box-sizing: border-box;
@@ -65,23 +65,24 @@
     background: #e11d48;
   }
 
-  /* 4 TOMBOL TAB: MIXER . DLMS . CROSSOVER . EQUALIZER */
+  /* 5 TOMBOL TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAMETRIC */
   .tab-bar {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
     margin-bottom: 6px;
   }
   .tab-btn {
     background: #111620;
     border: 1px solid #263144;
     color: #94a3b8;
-    padding: 7px 6px;
+    padding: 7px 4px;
     border-radius: 5px;
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 800;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.4px;
     cursor: pointer;
+    white-space: nowrap;
   }
   .tab-btn.active {
     background: linear-gradient(180deg, #222e42, #141c29);
@@ -409,7 +410,7 @@
     white-space: nowrap;
   }
 
-  /* TAB 2: DLMS (GAIN & LVL + LED VU PER GAIN & LVL) */
+  /* TAB 2: DLMS */
   .dlms-grid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
@@ -673,7 +674,7 @@
     cursor: pointer;
   }
 
-  /* TAB 4: EQUALIZER (LED VU DI L/R VOL + LED VU DI TENGAH SETIAP FADER GRAPHIC EQ) */
+  /* TAB 4: EQUALIZER */
   .stereo-eq-layout {
     display: grid;
     grid-template-columns: 60px 1fr 60px;
@@ -841,6 +842,167 @@
     color: #94a3b8;
     font-weight: 700;
   }
+
+  /* TAB 5: PARAMETRIC */
+  .param-top-selectors {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .param-pill-box {
+    background: #0b0f16;
+    border: 1px solid #263244;
+    border-radius: 5px;
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .param-send-lbl {
+    font-size: 9px;
+    font-weight: 800;
+    color: #2dd4bf;
+    letter-spacing: 0.5px;
+  }
+  .param-select {
+    flex: 1;
+    background: #131a26;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-size: 9px;
+    font-weight: 800;
+  }
+  .param-graph-wrap {
+    background: #070b11;
+    border: 1px solid #243044;
+    border-radius: 5px;
+    padding: 6px;
+    margin-bottom: 6px;
+  }
+  .param-graph-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  canvas.param-canvas {
+    width: 100%;
+    height: 132px;
+    background: #05080d;
+    border: 1px solid #1a2436;
+    border-radius: 4px;
+    display: block;
+    touch-action: none;
+  }
+  .param-axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8px;
+    color: #64748b;
+    margin-top: 3px;
+  }
+  .param-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .param-ctrl-card {
+    background: #0d121b;
+    border: 1px solid #253042;
+    border-radius: 5px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .param-ctrl-title {
+    font-size: 8px;
+    font-weight: 800;
+    color: #94a3b8;
+    letter-spacing: 0.6px;
+  }
+  .param-knob-visual {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #334155, #0f172a 75%);
+    border: 2px solid #2dd4bf;
+    position: relative;
+    box-shadow: 0 0 8px rgba(45, 212, 191, 0.25);
+  }
+  .param-knob-indicator {
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: 2px;
+    height: 12px;
+    background: #fbbf24;
+    transform-origin: 50% 14px;
+    transform: translateX(-50%) rotate(0deg);
+  }
+  .param-main-val {
+    font-size: 10px;
+    font-weight: 800;
+    color: #e2e8f0;
+  }
+  .param-step-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+  }
+  .param-badge {
+    background: #162032;
+    border: 1px solid #2b3a54;
+    color: #7ee787;
+    font-size: 8px;
+    font-weight: 800;
+    padding: 3px 5px;
+    border-radius: 3px;
+    min-width: 34px;
+    text-align: center;
+  }
+  .param-h-track {
+    position: relative;
+    flex: 1;
+    height: 16px;
+    background: #06090f;
+    border: 1px solid #263349;
+    border-radius: 8px;
+    touch-action: none;
+  }
+  .param-h-thumb {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fbbf24;
+    border: 1px solid #fff;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .param-step-btn {
+    width: 20px;
+    height: 18px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #e2e8f0;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0;
+  }
 </style>
 </head>
 <body>
@@ -856,12 +1018,13 @@
   </div>
 </div>
 
-<!-- URUTAN TAB: MIXER . DLMS . CROSSOVER . EQUALIZER -->
+<!-- 5 TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAMETRIC -->
 <div class="tab-bar">
   <button class="tab-btn active" id="tabBtnMixer" onclick="switchTab('mixer')">MIXER</button>
   <button class="tab-btn" id="tabBtnDlms" onclick="switchTab('dlms')">DLMS</button>
   <button class="tab-btn" id="tabBtnXover" onclick="switchTab('xover')">CROSSOVER</button>
   <button class="tab-btn" id="tabBtnEq" onclick="switchTab('eq')">EQUALIZER</button>
+  <button class="tab-btn" id="tabBtnParam" onclick="switchTab('param')">PARAMETRIC</button>
 </div>
 
 <!-- TAB 1: MIXER -->
@@ -1036,14 +1199,129 @@
   </div>
 </div>
 
+<!-- TAB 5: PARAMETRIC -->
+<div class="tab-panel" id="panel-param">
+  <div class="rack-unit">
+    <div class="unit-label">
+      <span>PARAMETRIC EQUALIZER · 5 BANDS · L/R TOTAL</span>
+      <span>Hz / dB / Q</span>
+    </div>
+
+    <div class="param-top-selectors">
+      <div class="param-pill-box">
+        <span class="param-send-lbl" id="paramSendBadge">PARAM 1 · SEND 100%</span>
+        <button class="btn-preset" onclick="resetParamNodes()">RESET</button>
+      </div>
+
+      <div class="param-pill-box">
+        <select class="param-select" id="paramPointSelect" onchange="selectParamNode(Number(this.value))">
+          <option value="0">• Titik 1</option>
+          <option value="1">• Titik 2</option>
+          <option value="2">• Titik 3</option>
+          <option value="3">• Titik 4</option>
+          <option value="4">• Titik 5</option>
+        </select>
+      </div>
+
+      <div class="param-pill-box">
+        <select class="param-select" id="paramTypeSelect" onchange="setParamNodeType(this.value)">
+          <option value="BELL">• BELL</option>
+          <option value="PEAK">• PEAK</option>
+          <option value="LOW SHELF">• LOW SHELF</option>
+          <option value="HIGH SHELF">• HIGH SHELF</option>
+          <option value="NOTCH">• NOTCH</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="param-graph-wrap">
+      <div class="param-graph-head">
+        <span id="paramCurveCaption">PARAMETRIC · BELL · Hz / dB / Q · L/R TOTAL</span>
+        <span style="color:#94a3b8;">LIVE FFT · REL · L R</span>
+      </div>
+      <canvas class="param-canvas" id="paramCanvas" width="640" height="132"></canvas>
+      <div class="param-axis">
+        <span>10</span>
+        <span>100</span>
+        <span>1k</span>
+        <span>10k</span>
+        <span>20k</span>
+      </div>
+    </div>
+
+    <div class="param-controls-grid">
+      <!-- FREQUENCY -->
+      <div class="param-ctrl-card">
+        <div class="param-ctrl-title">FREQUENCY</div>
+        <div class="param-knob-visual">
+          <div class="param-knob-indicator" id="knobFreq"></div>
+        </div>
+        <div class="param-main-val" id="lblParamFreq">30 Hz</div>
+        <div class="param-step-bar">
+          <span class="param-badge" id="badgeParamFreq">30</span>
+          <div class="param-h-track" id="trackParamFreq">
+            <div class="param-h-thumb" id="thumbParamFreq"></div>
+          </div>
+          <button class="param-step-btn" onclick="stepParamFreq(-1)">-</button>
+          <button class="param-step-btn" onclick="stepParamFreq(1)">+</button>
+        </div>
+      </div>
+
+      <!-- GAIN -->
+      <div class="param-ctrl-card">
+        <div class="param-ctrl-title">GAIN</div>
+        <div class="param-knob-visual">
+          <div class="param-knob-indicator" id="knobGain"></div>
+        </div>
+        <div class="param-main-val" id="lblParamGain">+1,7 dB</div>
+        <div class="param-step-bar">
+          <span class="param-badge" id="badgeParamGain">1,7</span>
+          <div class="param-h-track" id="trackParamGain">
+            <div class="param-h-thumb" id="thumbParamGain"></div>
+          </div>
+          <button class="param-step-btn" onclick="stepParamGain(-0.1)">-</button>
+          <button class="param-step-btn" onclick="stepParamGain(0.1)">+</button>
+        </div>
+      </div>
+
+      <!-- Q / WIDTH -->
+      <div class="param-ctrl-card">
+        <div class="param-ctrl-title">Q / WIDTH</div>
+        <div class="param-knob-visual">
+          <div class="param-knob-indicator" id="knobQ"></div>
+        </div>
+        <div class="param-main-val" id="lblParamQ">Q 1,00</div>
+        <div class="param-step-bar">
+          <span class="param-badge" id="badgeParamQ">1,00</span>
+          <div class="param-h-track" id="trackParamQ">
+            <div class="param-h-thumb" id="thumbParamQ"></div>
+          </div>
+          <button class="param-step-btn" onclick="stepParamQ(-0.05)">-</button>
+          <button class="param-step-btn" onclick="stepParamQ(0.05)">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   const state = {
     dspOn: true,
     linkLR: true,
     volL: 0,
     volR: 0,
-    selectedStrip: 0
+    selectedStrip: 0,
+    selectedParamNode: 0,
+    draggingParamNode: false
   };
+
+  const paramNodes = [
+    { name: 'Titik 1', type: 'BELL',       freq: 30,   gain: 1.7,  q: 1.00 },
+    { name: 'Titik 2', type: 'BELL',       freq: 110,  gain: 0.0,  q: 1.40 },
+    { name: 'Titik 3', type: 'BELL',       freq: 650,  gain: -0.8, q: 1.20 },
+    { name: 'Titik 4', type: 'BELL',       freq: 4500, gain: 0.4,  q: 1.50 },
+    { name: 'Titik 5', type: 'HIGH SHELF', freq: 12000,gain: 0.6,  q: 0.80 }
+  ];
 
   const consoleStrips = [
     { id: 'graphic', name: 'GRAPHIC', color: '#38bdf8', min: 0,   max: 100, val: 100,  unit: '%',  on: true, bands: [] },
@@ -1095,13 +1373,16 @@
     document.getElementById('tabBtnDlms').classList.toggle('active', tab === 'dlms');
     document.getElementById('tabBtnXover').classList.toggle('active', tab === 'xover');
     document.getElementById('tabBtnEq').classList.toggle('active', tab === 'eq');
+    document.getElementById('tabBtnParam').classList.toggle('active', tab === 'param');
 
     document.getElementById('panel-mixer').classList.toggle('active', tab === 'mixer');
     document.getElementById('panel-dlms').classList.toggle('active', tab === 'dlms');
     document.getElementById('panel-xover').classList.toggle('active', tab === 'xover');
     document.getElementById('panel-eq').classList.toggle('active', tab === 'eq');
+    document.getElementById('panel-param').classList.toggle('active', tab === 'param');
 
     if (tab === 'mixer') drawCurve();
+    if (tab === 'param') drawParamGraph();
   }
 
   function applyDimClass(el, idx, total) {
@@ -1199,7 +1480,6 @@
   }
 
   function renderAllSubMeters(level) {
-    // 1. DLMS GAIN & LVL LED VU per way
     dlmsWays.forEach((way, wIdx) => {
       if (way.mute || !state.dspOn) {
         paintVertVu(`dlms-vu-gain-${wIdx}`, 0, true);
@@ -1215,7 +1495,6 @@
       paintVertVu(`dlms-vu-lvl-${wIdx}`, lLevel, false);
     });
 
-    // 2. Equalizer L VOL & R VOL LED VU
     if (!state.dspOn) {
       paintVertVu('vuVolL', 0, false);
       paintVertVu('vuVolR', 0, false);
@@ -1226,7 +1505,6 @@
       paintVertVu('vuVolR', Math.max(0, level - 3) * rScale, false);
     }
 
-    // 3. Graphic Equalizer 30-Band L & R mid-fader LED VU
     const graphicRatio = getStripScaleRatio('graphic');
     for (let i = 0; i < 30; i++) {
       if (!state.dspOn || graphicRatio <= 0) {
@@ -1293,6 +1571,9 @@
     });
 
     renderAllSubMeters(currentVuLevel);
+    if (document.getElementById('panel-param').classList.contains('active')) {
+      drawParamGraph();
+    }
   }
 
   window.updateVuFromAndroid = function(level) {
@@ -1379,6 +1660,7 @@
       }
     });
     dlmsWays.forEach(w => applyWayLevelToEq(w));
+    applyParamNodesToEq();
     drawCurve();
   }
 
@@ -1389,10 +1671,7 @@
       return;
     }
     if (strip.id === 'param') {
-      const paramDb = strip.on ? ((strip.val / 100) * 2.5) : 0;
-      if (strip.bands && strip.bands.length > 0) {
-        strip.bands.forEach(bIdx => updateEqBand(bIdx, paramDb, true));
-      }
+      applyParamNodesToEq();
       syncAndroid();
       return;
     }
@@ -2006,6 +2285,331 @@
     pulseVuOnTouch(50);
   }
 
+  /* TAB 5: PARAMETRIC */
+  function freqToXRatio(hz) {
+    const minLog = Math.log10(10);
+    const maxLog = Math.log10(20000);
+    const curLog = Math.log10(Math.max(10, Math.min(20000, hz)));
+    return (curLog - minLog) / (maxLog - minLog);
+  }
+
+  function xRatioToFreq(ratio) {
+    const clamped = Math.max(0, Math.min(1, ratio));
+    const minLog = Math.log10(10);
+    const maxLog = Math.log10(20000);
+    const hz = Math.pow(10, minLog + clamped * (maxLog - minLog));
+    return Math.round(hz);
+  }
+
+  function evalParamNodeGainAtFreq(node, hz) {
+    const g = node.gain;
+    const f0 = Math.max(10, node.freq);
+    const q = Math.max(0.2, node.q);
+    const octDist = Math.log2(Math.max(10, hz) / f0);
+
+    if (node.type === 'LOW SHELF') {
+      const s = 1 / (1 + Math.exp(octDist * (q * 3.5)));
+      return g * s;
+    }
+    if (node.type === 'HIGH SHELF') {
+      const s = 1 / (1 + Math.exp(-octDist * (q * 3.5)));
+      return g * s;
+    }
+    if (node.type === 'NOTCH') {
+      return -Math.abs(g) * Math.exp(-0.5 * Math.pow(octDist * (q * 4.5), 2));
+    }
+    // BELL & PEAK
+    return g * Math.exp(-0.5 * Math.pow(octDist * (q * 2.1), 2));
+  }
+
+  function evalTotalParamAtFreq(hz) {
+    const pStrip = consoleStrips.find(s => s.id === 'param');
+    const sendScale = (pStrip && pStrip.on) ? (pStrip.val / 100) : 0;
+    let sum = 0;
+    for (let i = 0; i < paramNodes.length; i++) {
+      sum += evalParamNodeGainAtFreq(paramNodes[i], hz);
+    }
+    return Math.max(-12, Math.min(12, sum * sendScale));
+  }
+
+  function applyParamNodesToEq() {
+    for (let i = 0; i < freqTable31.length; i++) {
+      const f = freqTable31[i];
+      const pGain = evalTotalParamAtFreq(f);
+      if (Math.abs(pGain) > 0.01) {
+        updateEqBand(i, Math.max(-12, Math.min(12, eqValues[i] + pGain * 0.65)), true);
+      }
+    }
+  }
+
+  function formatComma(val, decimals = 1) {
+    return val.toFixed(decimals).replace('.', ',');
+  }
+
+  function renderParamControls() {
+    const idx = state.selectedParamNode;
+    const node = paramNodes[idx];
+    const pStrip = consoleStrips.find(s => s.id === 'param');
+    const sendPct = (pStrip && pStrip.on) ? Math.round(pStrip.val) : 0;
+
+    const sendBadge = document.getElementById('paramSendBadge');
+    if (sendBadge) sendBadge.textContent = `PARAM ${idx + 1} · SEND ${sendPct}%`;
+
+    const ptSel = document.getElementById('paramPointSelect');
+    if (ptSel) ptSel.value = String(idx);
+
+    const tpSel = document.getElementById('paramTypeSelect');
+    if (tpSel) tpSel.value = node.type;
+
+    const cap = document.getElementById('paramCurveCaption');
+    if (cap) cap.textContent = `PARAMETRIC · ${node.type} · Hz / dB / Q · L/R TOTAL`;
+
+    // Frequency
+    const freqRatio = freqToXRatio(node.freq);
+    document.getElementById('lblParamFreq').textContent = `${node.freq} Hz`;
+    document.getElementById('badgeParamFreq').textContent = `${node.freq}`;
+    document.getElementById('thumbParamFreq').style.left = (8 + freqRatio * 84) + '%';
+    document.getElementById('knobFreq').style.transform = `translateX(-50%) rotate(${(-130 + freqRatio * 260).toFixed(1)}deg)`;
+
+    // Gain
+    const gainRatio = (node.gain + 12) / 24;
+    const gSign = node.gain > 0 ? '+' : '';
+    document.getElementById('lblParamGain').textContent = `${gSign}${formatComma(node.gain, 1)} dB`;
+    document.getElementById('badgeParamGain').textContent = `${formatComma(node.gain, 1)}`;
+    document.getElementById('thumbParamGain').style.left = (8 + gainRatio * 84) + '%';
+    document.getElementById('knobGain').style.transform = `translateX(-50%) rotate(${(-130 + gainRatio * 260).toFixed(1)}deg)`;
+
+    // Q / Width
+    const qRatio = (node.q - 0.2) / 9.8;
+    document.getElementById('lblParamQ').textContent = `Q ${formatComma(node.q, 2)}`;
+    document.getElementById('badgeParamQ').textContent = `${formatComma(node.q, 2)}`;
+    document.getElementById('thumbParamQ').style.left = (8 + qRatio * 84) + '%';
+    document.getElementById('knobQ').style.transform = `translateX(-50%) rotate(${(-130 + qRatio * 260).toFixed(1)}deg)`;
+
+    drawParamGraph();
+  }
+
+  function drawParamGraph() {
+    const canvas = document.getElementById('paramCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Grid garis vertikal & horizontal
+    ctx.strokeStyle = '#141e2e';
+    ctx.lineWidth = 1;
+    const decades = [10, 100, 1000, 10000, 20000];
+    decades.forEach(hz => {
+      const x = freqToXRatio(hz) * w;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    });
+    for (let r = 1; r <= 3; r++) {
+      const y = (h / 4) * r;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Garis tengah 0 dB (amber tipis)
+    const midY = h / 2;
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+    // Live FFT spectrum latar belakang
+    const specAmp = state.dspOn ? (currentVuLevel / 100) : 0;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let px = 0; px <= w; px += 6) {
+      const r = px / w;
+      const bar = (0.25 + 0.75 * Math.abs(Math.sin(r * Math.PI * 2.5 + simPhase * 0.45))) * specAmp * (h * 0.45);
+      ctx.lineTo(px, h - bar);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Kurva gabungan Parametric EQ (oranye terang)
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let px = 0; px <= w; px += 4) {
+      const hz = xRatioToFreq(px / w);
+      const db = evalTotalParamAtFreq(hz);
+      const py = midY - (db / 12) * (h * 0.38);
+      if (px === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Titik node 1..5
+    paramNodes.forEach((node, i) => {
+      const nx = freqToXRatio(node.freq) * w;
+      const ny = midY - (node.gain / 12) * (h * 0.38);
+      const isSel = (i === state.selectedParamNode);
+
+      if (isSel) {
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.28)';
+        ctx.beginPath();
+        ctx.arc(nx, ny, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = isSel ? '#f97316' : '#94a3b8';
+      ctx.strokeStyle = isSel ? '#fde68a' : '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(nx, ny, isSel ? 6.5 : 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
+  function selectParamNode(idx) {
+    state.selectedParamNode = Math.max(0, Math.min(4, idx));
+    renderParamControls();
+  }
+
+  function setParamNodeType(typeStr) {
+    paramNodes[state.selectedParamNode].type = typeStr;
+    renderParamControls();
+    applyParamNodesToEq();
+    syncAndroid();
+    pulseVuOnTouch(35);
+  }
+
+  function stepParamFreq(dir) {
+    const node = paramNodes[state.selectedParamNode];
+    const step = node.freq < 100 ? 2 : (node.freq < 1000 ? 15 : 150);
+    node.freq = Math.max(10, Math.min(20000, node.freq + dir * step));
+    renderParamControls();
+    applyParamNodesToEq();
+    syncAndroid();
+    pulseVuOnTouch(35);
+  }
+
+  function stepParamGain(delta) {
+    const node = paramNodes[state.selectedParamNode];
+    node.gain = Number(Math.max(-12, Math.min(12, node.gain + delta)).toFixed(1));
+    renderParamControls();
+    applyParamNodesToEq();
+    syncAndroid();
+    pulseVuOnTouch(35);
+  }
+
+  function stepParamQ(delta) {
+    const node = paramNodes[state.selectedParamNode];
+    node.q = Number(Math.max(0.2, Math.min(10, node.q + delta)).toFixed(2));
+    renderParamControls();
+    applyParamNodesToEq();
+    syncAndroid();
+    pulseVuOnTouch(30);
+  }
+
+  function resetParamNodes() {
+    paramNodes[0] = { name: 'Titik 1', type: 'BELL',       freq: 30,    gain: 1.7,  q: 1.00 };
+    paramNodes[1] = { name: 'Titik 2', type: 'BELL',       freq: 110,   gain: 0.0,  q: 1.40 };
+    paramNodes[2] = { name: 'Titik 3', type: 'BELL',       freq: 650,   gain: -0.8, q: 1.20 };
+    paramNodes[3] = { name: 'Titik 4', type: 'BELL',       freq: 4500,  gain: 0.4,  q: 1.50 };
+    paramNodes[4] = { name: 'Titik 5', type: 'HIGH SHELF', freq: 12000, gain: 0.6,  q: 0.80 };
+    renderParamControls();
+    applyParamNodesToEq();
+    syncAndroid();
+    pulseVuOnTouch(40);
+  }
+
+  function bindParamInteractions() {
+    const canvas = document.getElementById('paramCanvas');
+    const updateFromCanvasTouch = (clientX, clientY, pickNearest = false) => {
+      const rect = canvas.getBoundingClientRect();
+      const xRatio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const yRatio = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      const tapGain = Number(((0.5 - yRatio) * 24 / 0.76).toFixed(1));
+      const clampedGain = Math.max(-12, Math.min(12, tapGain));
+      const tapFreq = xRatioToFreq(xRatio);
+
+      if (pickNearest) {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        paramNodes.forEach((n, i) => {
+          const dx = freqToXRatio(n.freq) - xRatio;
+          const dy = ((12 - n.gain) / 24) - yRatio;
+          const d = Math.hypot(dx, dy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        });
+        if (bestDist < 0.22) {
+          state.selectedParamNode = bestIdx;
+        }
+      }
+
+      const active = paramNodes[state.selectedParamNode];
+      active.freq = tapFreq;
+      active.gain = clampedGain;
+      renderParamControls();
+      applyParamNodesToEq();
+      syncAndroid();
+      pulseVuOnTouch(42);
+    };
+
+    canvas.addEventListener('touchstart', e => {
+      state.draggingParamNode = true;
+      updateFromCanvasTouch(e.touches[0].clientX, e.touches[0].clientY, true);
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      if (!state.draggingParamNode) return;
+      updateFromCanvasTouch(e.touches[0].clientX, e.touches[0].clientY, false);
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => {
+      state.draggingParamNode = false;
+    }, { passive: true });
+
+    // Horizontal sliders di bawah tiap knob
+    const fTrack = document.getElementById('trackParamFreq');
+    const moveFreqSlider = (clientX) => {
+      const rect = fTrack.getBoundingClientRect();
+      const r = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      paramNodes[state.selectedParamNode].freq = xRatioToFreq(r);
+      renderParamControls();
+      applyParamNodesToEq();
+      syncAndroid();
+      pulseVuOnTouch(38);
+    };
+    fTrack.addEventListener('touchstart', e => moveFreqSlider(e.touches[0].clientX), { passive: true });
+    fTrack.addEventListener('touchmove', e => { e.preventDefault(); moveFreqSlider(e.touches[0].clientX); }, { passive: false });
+
+    const gTrack = document.getElementById('trackParamGain');
+    const moveGainSlider = (clientX) => {
+      const rect = gTrack.getBoundingClientRect();
+      const r = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      paramNodes[state.selectedParamNode].gain = Number((-12 + r * 24).toFixed(1));
+      renderParamControls();
+      applyParamNodesToEq();
+      syncAndroid();
+      pulseVuOnTouch(38);
+    };
+    gTrack.addEventListener('touchstart', e => moveGainSlider(e.touches[0].clientX), { passive: true });
+    gTrack.addEventListener('touchmove', e => { e.preventDefault(); moveGainSlider(e.touches[0].clientX); }, { passive: false });
+
+    const qTrack = document.getElementById('trackParamQ');
+    const moveQSlider = (clientX) => {
+      const rect = qTrack.getBoundingClientRect();
+      const r = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      paramNodes[state.selectedParamNode].q = Number((0.2 + r * 9.8).toFixed(2));
+      renderParamControls();
+      applyParamNodesToEq();
+      syncAndroid();
+      pulseVuOnTouch(34);
+    };
+    qTrack.addEventListener('touchstart', e => moveQSlider(e.touches[0].clientX), { passive: true });
+    qTrack.addEventListener('touchmove', e => { e.preventDefault(); moveQSlider(e.touches[0].clientX); }, { passive: false });
+  }
+
   function toggleBypass() {
     state.dspOn = !state.dspOn;
     const btn = document.getElementById('btnBypass');
@@ -2039,6 +2643,8 @@
   buildEq30Strip('R', 'eq30RightStrip');
   bindSideVolFader('L');
   bindSideVolFader('R');
+  bindParamInteractions();
+  renderParamControls();
   drawCurve();
   setTimeout(syncAndroid, 300);
 </script>
