@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.media.audiofx.DynamicsProcessing;
+import android.media.audiofx.Equalizer;
+import android.media.audiofx.LoudnessEnhancer;
 import android.media.audiofx.Visualizer;
 import android.net.Uri;
 import android.os.Build;
@@ -23,6 +25,8 @@ public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
     private DynamicsProcessing globalDsp;
+    private Equalizer globalEq;
+    private LoudnessEnhancer loudnessEnhancer;
     private Visualizer visualizer;
 
     private float currentInputGain = -2f;
@@ -156,11 +160,28 @@ public class MainActivity extends AppCompatActivity {
                 globalDsp = new DynamicsProcessing(0, 0, config);
                 globalDsp.setInputGainAllChannelsTo(-2f);
                 globalDsp.setEnabled(true);
-                applyAllEqAndBbe();
             } catch (Exception e) {
                 e.printStackTrace();
             }
         }
+
+        try {
+            globalEq = new Equalizer(0, 0);
+            globalEq.setEnabled(true);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        try {
+            loudnessEnhancer = new LoudnessEnhancer(0);
+            loudnessEnhancer.setTargetGain(0);
+            loudnessEnhancer.setEnabled(true);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        applyAllEqAndBbe();
+        applyGainToEffects();
     }
 
     private void initVisualizer() {
@@ -218,25 +239,78 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private float getComputedBandGain(int bandIndex) {
+        float bbeBoost = 0f;
+        if (bandIndex >= 3 && bandIndex <= 9) {
+            bbeBoost += (bbeLoContour / 100f) * 4.5f;
+        }
+        if (bandIndex >= 22 && bandIndex <= 29) {
+            bbeBoost += (bbeProcess / 100f) * 5.0f;
+        }
+        return Math.max(-12f, Math.min(12f, userEqGains[bandIndex] + bbeBoost));
+    }
+
     private void applyAllEqAndBbe() {
-        if (globalDsp == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return;
-        try {
-            for (int ch = 0; ch < 2; ch++) {
-                for (int b = 0; b < 31; b++) {
-                    float bbeBoost = 0f;
-                    if (b >= 3 && b <= 9) {
-                        bbeBoost += (bbeLoContour / 100f) * 4.5f;
+        if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                for (int ch = 0; ch < 2; ch++) {
+                    for (int b = 0; b < 31; b++) {
+                        float totalBandGain = getComputedBandGain(b);
+                        DynamicsProcessing.EqBand band = new DynamicsProcessing.EqBand(true, FREQ_31[b], totalBandGain);
+                        globalDsp.setPostEqBandByChannelIndex(ch, b, band);
                     }
-                    if (b >= 22 && b <= 29) {
-                        bbeBoost += (bbeProcess / 100f) * 5.0f;
-                    }
-                    float totalBandGain = Math.max(-12f, Math.min(12f, userEqGains[b] + bbeBoost));
-                    DynamicsProcessing.EqBand band = new DynamicsProcessing.EqBand(true, FREQ_31[b], totalBandGain);
-                    globalDsp.setPostEqBandByChannelIndex(ch, b, band);
                 }
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        }
+
+        if (globalEq != null) {
+            try {
+                short numBands = globalEq.getNumberOfBands();
+                short[] range = globalEq.getBandLevelRange();
+                short minMb = range[0];
+                short maxMb = range[1];
+
+                for (short b = 0; b < numBands; b++) {
+                    int centerHz = globalEq.getCenterFreq(b) / 1000;
+                    int nearestIdx = 0;
+                    float bestDiff = Math.abs(FREQ_31[0] - centerHz);
+                    for (int i = 1; i < FREQ_31.length; i++) {
+                        float diff = Math.abs(FREQ_31[i] - centerHz);
+                        if (diff < bestDiff) {
+                            bestDiff = diff;
+                            nearestIdx = i;
+                        }
+                    }
+                    float gainDb = getComputedBandGain(nearestIdx);
+                    short levelMb = (short) Math.max(minMb, Math.min(maxMb, Math.round(gainDb * 100f)));
+                    globalEq.setBandLevel(b, levelMb);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private void applyGainToEffects() {
+        float totalGain = Math.max(-36f, Math.min(6f, currentInputGain + currentMasterGain));
+        if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                globalDsp.setInputGainAllChannelsTo(totalGain);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        if (loudnessEnhancer != null) {
+            try {
+                int gainMb = Math.round(Math.max(-1500f, Math.min(1500f, totalGain * 100f)));
+                loudnessEnhancer.setTargetGain(gainMb);
+                loudnessEnhancer.setEnabled(dspEnabled);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
     }
 
@@ -245,10 +319,7 @@ public class MainActivity extends AppCompatActivity {
         public void setMaster(float inputDb, float masterDb) {
             currentInputGain = inputDb;
             currentMasterGain = masterDb;
-            if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                float totalGain = Math.max(-36f, Math.min(6f, currentInputGain + currentMasterGain));
-                globalDsp.setInputGainAllChannelsTo(totalGain);
-            }
+            applyGainToEffects();
         }
 
         @JavascriptInterface
@@ -282,7 +353,25 @@ public class MainActivity extends AppCompatActivity {
         public void setGlobalBypass(boolean active) {
             dspEnabled = active;
             if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                globalDsp.setEnabled(dspEnabled);
+                try {
+                    globalDsp.setEnabled(dspEnabled);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            if (globalEq != null) {
+                try {
+                    globalEq.setEnabled(dspEnabled);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            if (loudnessEnhancer != null) {
+                try {
+                    loudnessEnhancer.setEnabled(dspEnabled);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
             }
         }
 
@@ -303,13 +392,21 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         if (visualizer != null) {
-            visualizer.setEnabled(false);
-            visualizer.release();
+            try { visualizer.setEnabled(false); } catch (Exception ignored) {}
+            try { visualizer.release(); } catch (Exception ignored) {}
             visualizer = null;
         }
         if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            globalDsp.release();
+            try { globalDsp.release(); } catch (Exception ignored) {}
             globalDsp = null;
+        }
+        if (globalEq != null) {
+            try { globalEq.release(); } catch (Exception ignored) {}
+            globalEq = null;
+        }
+        if (loudnessEnhancer != null) {
+            try { loudnessEnhancer.release(); } catch (Exception ignored) {}
+            loudnessEnhancer = null;
         }
         if (webView != null) {
             webView.destroy();
