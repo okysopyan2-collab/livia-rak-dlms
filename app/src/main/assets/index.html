@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>LIVIA RAK DLMS — 5 TAB CONSOLE</title>
+<title>LIVIA RAK DLMS — 6 TAB CONSOLE</title>
 <style>
   * {
     box-sizing: border-box;
@@ -65,22 +65,22 @@
     background: #e11d48;
   }
 
-  /* 5 TOMBOL TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAMETRIC */
+  /* 6 TOMBOL TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAMETRIC . MBC */
   .tab-bar {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
     margin-bottom: 6px;
   }
   .tab-btn {
     background: #111620;
     border: 1px solid #263144;
     color: #94a3b8;
-    padding: 7px 4px;
+    padding: 7px 3px;
     border-radius: 5px;
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 800;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
     cursor: pointer;
     white-space: nowrap;
   }
@@ -895,7 +895,7 @@
   }
   canvas.param-canvas {
     width: 100%;
-    height: 132px;
+    height: 120px;
     background: #05080d;
     border: 1px solid #1a2436;
     border-radius: 4px;
@@ -931,8 +931,8 @@
     letter-spacing: 0.6px;
   }
   .param-knob-visual {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #334155, #0f172a 75%);
     border: 2px solid #2dd4bf;
@@ -944,9 +944,9 @@
     top: 3px;
     left: 50%;
     width: 2px;
-    height: 12px;
+    height: 11px;
     background: #fbbf24;
-    transform-origin: 50% 14px;
+    transform-origin: 50% 13px;
     transform: translateX(-50%) rotate(0deg);
   }
   .param-main-val {
@@ -1003,6 +1003,169 @@
     cursor: pointer;
     padding: 0;
   }
+
+  /* TAB 6: MULTIBAND COMPRESSION (MBC) */
+  .mbc-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .mbc-title-main {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f1f5f9;
+  }
+  .mbc-switch {
+    width: 44px;
+    height: 22px;
+    border-radius: 11px;
+    background: #334155;
+    border: 1px solid #475569;
+    position: relative;
+    cursor: pointer;
+    transition: background 140ms ease;
+  }
+  .mbc-switch.on {
+    background: #e2e8f0;
+  }
+  .mbc-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #0f172a;
+    transition: transform 140ms ease;
+  }
+  .mbc-switch.on::after {
+    transform: translateX(22px);
+    background: #090d16;
+  }
+  .mbc-graph-box {
+    background: #0a0d12;
+    border: 1px solid #273040;
+    border-radius: 8px;
+    padding: 5px;
+    margin-bottom: 6px;
+  }
+  canvas.mbc-canvas {
+    width: 100%;
+    height: 118px;
+    background: #0d1016;
+    border-radius: 6px;
+    display: block;
+    touch-action: none;
+  }
+  .mbc-band-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  .mbc-band-btn {
+    background: #141820;
+    border: 1px solid #2b3446;
+    color: #cbd5e1;
+    border-radius: 7px;
+    padding: 8px 4px;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .mbc-band-btn.active {
+    background: #f8fafc;
+    border-color: #ffffff;
+    color: #090d16;
+  }
+  .mbc-sub-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  canvas.mbc-mini-canvas {
+    width: 100%;
+    height: 76px;
+    background: #0c0f15;
+    border: 1px solid #252e3e;
+    border-radius: 6px;
+    display: block;
+  }
+  .mbc-params-card {
+    background: #12161e;
+    border: 1px solid #252e3e;
+    border-radius: 8px;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .mbc-band-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #222b3a;
+  }
+  .mbc-band-name {
+    font-size: 11px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .mbc-param-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 56px;
+    align-items: center;
+    gap: 8px;
+  }
+  .mbc-param-lbl {
+    font-size: 9px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+  .mbc-slider-track {
+    position: relative;
+    height: 18px;
+    background: #090c11;
+    border: 1px solid #263042;
+    border-radius: 9px;
+    touch-action: none;
+  }
+  .mbc-slider-fill {
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    background: #475569;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  .mbc-slider-thumb {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    border: 1px solid #fff;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .mbc-val-box {
+    background: #1a202c;
+    border: 1px solid #2e384b;
+    border-radius: 6px;
+    padding: 4px 5px;
+    font-size: 9px;
+    font-weight: 800;
+    color: #e2e8f0;
+    text-align: center;
+    white-space: nowrap;
+  }
 </style>
 </head>
 <body>
@@ -1018,13 +1181,14 @@
   </div>
 </div>
 
-<!-- 5 TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAMETRIC -->
+<!-- 6 TAB: MIXER . DLMS . CROSSOVER . EQUALIZER . PARAMETRIC . MBC -->
 <div class="tab-bar">
   <button class="tab-btn active" id="tabBtnMixer" onclick="switchTab('mixer')">MIXER</button>
   <button class="tab-btn" id="tabBtnDlms" onclick="switchTab('dlms')">DLMS</button>
   <button class="tab-btn" id="tabBtnXover" onclick="switchTab('xover')">CROSSOVER</button>
   <button class="tab-btn" id="tabBtnEq" onclick="switchTab('eq')">EQUALIZER</button>
-  <button class="tab-btn" id="tabBtnParam" onclick="switchTab('param')">PARAMETRIC</button>
+  <button class="tab-btn" id="tabBtnParam" onclick="switchTab('param')">PARAM</button>
+  <button class="tab-btn" id="tabBtnMbc" onclick="switchTab('mbc')">MBC</button>
 </div>
 
 <!-- TAB 1: MIXER -->
@@ -1239,7 +1403,7 @@
         <span id="paramCurveCaption">PARAMETRIC · BELL · Hz / dB / Q · L/R TOTAL</span>
         <span style="color:#94a3b8;">LIVE FFT · REL · L R</span>
       </div>
-      <canvas class="param-canvas" id="paramCanvas" width="640" height="132"></canvas>
+      <canvas class="param-canvas" id="paramCanvas" width="640" height="120"></canvas>
       <div class="param-axis">
         <span>10</span>
         <span>100</span>
@@ -1250,7 +1414,6 @@
     </div>
 
     <div class="param-controls-grid">
-      <!-- FREQUENCY -->
       <div class="param-ctrl-card">
         <div class="param-ctrl-title">FREQUENCY</div>
         <div class="param-knob-visual">
@@ -1267,7 +1430,6 @@
         </div>
       </div>
 
-      <!-- GAIN -->
       <div class="param-ctrl-card">
         <div class="param-ctrl-title">GAIN</div>
         <div class="param-knob-visual">
@@ -1284,7 +1446,6 @@
         </div>
       </div>
 
-      <!-- Q / WIDTH -->
       <div class="param-ctrl-card">
         <div class="param-ctrl-title">Q / WIDTH</div>
         <div class="param-knob-visual">
@@ -1304,6 +1465,128 @@
   </div>
 </div>
 
+<!-- TAB 6: MULTIBAND COMPRESSION (MBC) -->
+<div class="tab-panel" id="panel-mbc">
+  <div class="rack-unit">
+    <div class="mbc-top-bar">
+      <div class="mbc-title-main">Multiband Compression</div>
+      <div class="mbc-switch on" id="mbcMasterSwitch" onclick="toggleMbcMaster()"></div>
+    </div>
+
+    <div class="mbc-graph-box">
+      <canvas class="mbc-canvas" id="mbcMainCanvas" width="600" height="118"></canvas>
+    </div>
+
+    <div class="mbc-band-tabs" id="mbcBandTabs"></div>
+
+    <div class="mbc-sub-grid">
+      <div class="mbc-graph-box" style="margin-bottom:0;">
+        <canvas class="mbc-mini-canvas" id="mbcEnvCanvas" width="300" height="76"></canvas>
+      </div>
+      <div class="mbc-graph-box" style="margin-bottom:0;">
+        <canvas class="mbc-mini-canvas" id="mbcTransferCanvas" width="300" height="76"></canvas>
+      </div>
+    </div>
+
+    <div class="mbc-params-card">
+      <div class="mbc-band-header">
+        <span class="mbc-band-name" id="mbcBandTitle">Band 1</span>
+        <div class="mbc-switch on" id="mbcBandSwitch" onclick="toggleMbcCurrentBand()"></div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Cutoff (Hz)</span>
+        <div class="mbc-slider-track" id="mbcTrackCutoff">
+          <div class="mbc-slider-fill" id="mbcFillCutoff"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbCutoff"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValCutoff">120</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Pre-Gain (dB)</span>
+        <div class="mbc-slider-track" id="mbcTrackPregain">
+          <div class="mbc-slider-fill" id="mbcFillPregain"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbPregain"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValPregain">11,8</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Post-Gain (dB)</span>
+        <div class="mbc-slider-track" id="mbcTrackPostgain">
+          <div class="mbc-slider-fill" id="mbcFillPostgain"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbPostgain"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValPostgain">30,0</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Thresh (dB)</span>
+        <div class="mbc-slider-track" id="mbcTrackThresh">
+          <div class="mbc-slider-fill" id="mbcFillThresh"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbThresh"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValThresh">-18,9</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Ratio (X:1)</span>
+        <div class="mbc-slider-track" id="mbcTrackRatio">
+          <div class="mbc-slider-fill" id="mbcFillRatio"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbRatio"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValRatio">1,22</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Knee (dB)</span>
+        <div class="mbc-slider-track" id="mbcTrackKnee">
+          <div class="mbc-slider-fill" id="mbcFillKnee"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbKnee"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValKnee">8,00</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Attack (ms)</span>
+        <div class="mbc-slider-track" id="mbcTrackAttack">
+          <div class="mbc-slider-fill" id="mbcFillAttack"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbAttack"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValAttack">255,38</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Release (ms)</span>
+        <div class="mbc-slider-track" id="mbcTrackRelease">
+          <div class="mbc-slider-fill" id="mbcFillRelease"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbRelease"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValRelease">2390</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Gate Thresh (dB)</span>
+        <div class="mbc-slider-track" id="mbcTrackGateThresh">
+          <div class="mbc-slider-fill" id="mbcFillGateThresh"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbGateThresh"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValGateThresh">-32</div>
+      </div>
+
+      <div class="mbc-param-row">
+        <span class="mbc-param-lbl">Gate Ratio (X:1)</span>
+        <div class="mbc-slider-track" id="mbcTrackGateRatio">
+          <div class="mbc-slider-fill" id="mbcFillGateRatio"></div>
+          <div class="mbc-slider-thumb" id="mbcThumbGateRatio"></div>
+        </div>
+        <div class="mbc-val-box" id="mbcValGateRatio">1,34</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   const state = {
     dspOn: true,
@@ -1312,8 +1595,16 @@
     volR: 0,
     selectedStrip: 0,
     selectedParamNode: 0,
-    draggingParamNode: false
+    draggingParamNode: false,
+    mbcEnabled: true,
+    selectedMbcBand: 0
   };
+
+  const mbcBands = [
+    { name: 'Band 1', enabled: true, cutoff: 120,  preGain: 11.8, postGain: 12.0, thresh: -18.9, ratio: 1.22, knee: 8.00, attack: 255.38, release: 2390, gateThresh: -32, gateRatio: 1.34 },
+    { name: 'Band 2', enabled: true, cutoff: 950,  preGain: 0.0,  postGain: 0.0,  thresh: -16.0, ratio: 2.00, knee: 6.00, attack: 35.00,  release: 240,  gateThresh: -40, gateRatio: 1.50 },
+    { name: 'Band 3', enabled: true, cutoff: 6500, preGain: 1.5,  postGain: 1.0,  thresh: -14.0, ratio: 1.80, knee: 5.00, attack: 18.00,  release: 180,  gateThresh: -42, gateRatio: 1.20 }
+  ];
 
   const paramNodes = [
     { name: 'Titik 1', type: 'BELL',       freq: 30,   gain: 1.7,  q: 1.00 },
@@ -1374,15 +1665,18 @@
     document.getElementById('tabBtnXover').classList.toggle('active', tab === 'xover');
     document.getElementById('tabBtnEq').classList.toggle('active', tab === 'eq');
     document.getElementById('tabBtnParam').classList.toggle('active', tab === 'param');
+    document.getElementById('tabBtnMbc').classList.toggle('active', tab === 'mbc');
 
     document.getElementById('panel-mixer').classList.toggle('active', tab === 'mixer');
     document.getElementById('panel-dlms').classList.toggle('active', tab === 'dlms');
     document.getElementById('panel-xover').classList.toggle('active', tab === 'xover');
     document.getElementById('panel-eq').classList.toggle('active', tab === 'eq');
     document.getElementById('panel-param').classList.toggle('active', tab === 'param');
+    document.getElementById('panel-mbc').classList.toggle('active', tab === 'mbc');
 
     if (tab === 'mixer') drawCurve();
     if (tab === 'param') drawParamGraph();
+    if (tab === 'mbc') renderMbcAll();
   }
 
   function applyDimClass(el, idx, total) {
@@ -1574,6 +1868,9 @@
     if (document.getElementById('panel-param').classList.contains('active')) {
       drawParamGraph();
     }
+    if (document.getElementById('panel-mbc').classList.contains('active')) {
+      drawMbcMainGraph();
+    }
   }
 
   window.updateVuFromAndroid = function(level) {
@@ -1637,8 +1934,14 @@
     window.AndroidDSP.setMaster(effectiveIn, totalOut);
 
     const paramRatio = getStripScaleRatio('param');
-    window.AndroidDSP.setBbe(isMutedLow ? 0 : 35, isMutedLow ? 0 : (30 * paramRatio));
-    window.AndroidDSP.setLimiter(true, -1.0);
+    const activeMbc = mbcBands[state.selectedMbcBand] || mbcBands[0];
+    const mbcBoost = (state.mbcEnabled && activeMbc && activeMbc.enabled) ? Math.min(40, Math.max(0, activeMbc.preGain * 2)) : 0;
+    window.AndroidDSP.setBbe(isMutedLow ? 0 : (35 + mbcBoost), isMutedLow ? 0 : (30 * paramRatio));
+
+    const threshLimit = (state.mbcEnabled && activeMbc && activeMbc.enabled)
+      ? Math.max(-12, Math.min(0, activeMbc.thresh * 0.25))
+      : -1.0;
+    window.AndroidDSP.setLimiter(true, threshLimit);
   }
 
   function updateEqBand(idx, val, pushNative = true) {
@@ -1661,6 +1964,7 @@
     });
     dlmsWays.forEach(w => applyWayLevelToEq(w));
     applyParamNodesToEq();
+    applyMbcToEq();
     drawCurve();
   }
 
@@ -2318,7 +2622,6 @@
     if (node.type === 'NOTCH') {
       return -Math.abs(g) * Math.exp(-0.5 * Math.pow(octDist * (q * 4.5), 2));
     }
-    // BELL & PEAK
     return g * Math.exp(-0.5 * Math.pow(octDist * (q * 2.1), 2));
   }
 
@@ -2364,14 +2667,12 @@
     const cap = document.getElementById('paramCurveCaption');
     if (cap) cap.textContent = `PARAMETRIC · ${node.type} · Hz / dB / Q · L/R TOTAL`;
 
-    // Frequency
     const freqRatio = freqToXRatio(node.freq);
     document.getElementById('lblParamFreq').textContent = `${node.freq} Hz`;
     document.getElementById('badgeParamFreq').textContent = `${node.freq}`;
     document.getElementById('thumbParamFreq').style.left = (8 + freqRatio * 84) + '%';
     document.getElementById('knobFreq').style.transform = `translateX(-50%) rotate(${(-130 + freqRatio * 260).toFixed(1)}deg)`;
 
-    // Gain
     const gainRatio = (node.gain + 12) / 24;
     const gSign = node.gain > 0 ? '+' : '';
     document.getElementById('lblParamGain').textContent = `${gSign}${formatComma(node.gain, 1)} dB`;
@@ -2379,7 +2680,6 @@
     document.getElementById('thumbParamGain').style.left = (8 + gainRatio * 84) + '%';
     document.getElementById('knobGain').style.transform = `translateX(-50%) rotate(${(-130 + gainRatio * 260).toFixed(1)}deg)`;
 
-    // Q / Width
     const qRatio = (node.q - 0.2) / 9.8;
     document.getElementById('lblParamQ').textContent = `Q ${formatComma(node.q, 2)}`;
     document.getElementById('badgeParamQ').textContent = `${formatComma(node.q, 2)}`;
@@ -2397,7 +2697,6 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Grid garis vertikal & horizontal
     ctx.strokeStyle = '#141e2e';
     ctx.lineWidth = 1;
     const decades = [10, 100, 1000, 10000, 20000];
@@ -2410,12 +2709,10 @@
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
 
-    // Garis tengah 0 dB (amber tipis)
     const midY = h / 2;
     ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
     ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
 
-    // Live FFT spectrum latar belakang
     const specAmp = state.dspOn ? (currentVuLevel / 100) : 0;
     ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
     ctx.beginPath();
@@ -2429,7 +2726,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Kurva gabungan Parametric EQ (oranye terang)
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
@@ -2442,7 +2738,6 @@
     }
     ctx.stroke();
 
-    // Titik node 1..5
     paramNodes.forEach((node, i) => {
       const nx = freqToXRatio(node.freq) * w;
       const ny = midY - (node.gain / 12) * (h * 0.38);
@@ -2569,7 +2864,6 @@
       state.draggingParamNode = false;
     }, { passive: true });
 
-    // Horizontal sliders di bawah tiap knob
     const fTrack = document.getElementById('trackParamFreq');
     const moveFreqSlider = (clientX) => {
       const rect = fTrack.getBoundingClientRect();
@@ -2610,6 +2904,374 @@
     qTrack.addEventListener('touchmove', e => { e.preventDefault(); moveQSlider(e.touches[0].clientX); }, { passive: false });
   }
 
+  /* TAB 6: MULTIBAND COMPRESSION (MBC) */
+  function buildMbcBandTabs() {
+    const wrap = document.getElementById('mbcBandTabs');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+
+    mbcBands.forEach((b, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'mbc-band-btn' + (idx === state.selectedMbcBand ? ' active' : '');
+      btn.textContent = String(idx + 1);
+      btn.onclick = () => selectMbcBand(idx);
+      wrap.appendChild(btn);
+    });
+
+    if (mbcBands.length < 4) {
+      const addBtn = document.createElement('button');
+      addBtn.className = 'mbc-band-btn';
+      addBtn.textContent = '+';
+      addBtn.onclick = addMbcBand;
+      wrap.appendChild(addBtn);
+    }
+  }
+
+  function selectMbcBand(idx) {
+    state.selectedMbcBand = Math.max(0, Math.min(mbcBands.length - 1, idx));
+    renderMbcAll();
+  }
+
+  function addMbcBand() {
+    if (mbcBands.length >= 4) return;
+    const n = mbcBands.length + 1;
+    mbcBands.push({
+      name: `Band ${n}`,
+      enabled: true,
+      cutoff: 12000,
+      preGain: 0.0,
+      postGain: 0.0,
+      thresh: -15.0,
+      ratio: 1.50,
+      knee: 6.00,
+      attack: 20.00,
+      release: 200,
+      gateThresh: -42,
+      gateRatio: 1.25
+    });
+    state.selectedMbcBand = mbcBands.length - 1;
+    renderMbcAll();
+    applyMbcToEq();
+    syncAndroid();
+  }
+
+  function toggleMbcMaster() {
+    state.mbcEnabled = !state.mbcEnabled;
+    renderMbcAll();
+    applyMbcToEq();
+    syncAndroid();
+    pulseVuOnTouch(40);
+  }
+
+  function toggleMbcCurrentBand() {
+    const b = mbcBands[state.selectedMbcBand];
+    if (!b) return;
+    b.enabled = !b.enabled;
+    renderMbcAll();
+    applyMbcToEq();
+    syncAndroid();
+    pulseVuOnTouch(36);
+  }
+
+  function evalMbcGainAtFreq(hz) {
+    if (!state.mbcEnabled) return 0;
+    let total = 0;
+    const sorted = [...mbcBands].sort((a, b) => a.cutoff - b.cutoff);
+    for (let i = 0; i < sorted.length; i++) {
+      const b = sorted[i];
+      if (!b.enabled) continue;
+      const prevCut = i === 0 ? 20 : sorted[i - 1].cutoff;
+      const curCut = b.cutoff;
+      if (hz >= prevCut * 0.75 && hz <= curCut * 1.35) {
+        const compGr = b.thresh < -15 ? (-Math.abs(b.thresh + 15) * 0.12 * (b.ratio - 1)) : 0;
+        total += (b.preGain * 0.25) + (b.postGain * 0.25) + compGr;
+      }
+    }
+    return Math.max(-12, Math.min(12, total));
+  }
+
+  function applyMbcToEq() {
+    for (let i = 0; i < freqTable31.length; i++) {
+      const f = freqTable31[i];
+      const delta = evalMbcGainAtFreq(f);
+      if (Math.abs(delta) > 0.05) {
+        updateEqBand(i, Math.max(-12, Math.min(12, eqValues[i] + delta * 0.45)), true);
+      }
+    }
+  }
+
+  function drawMbcMainGraph() {
+    const canvas = document.getElementById('mbcMainCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Grid horizontal & dB labels (+20, +10, 0, -10, -20)
+    const dbLevels = [20, 10, 0, -10, -20];
+    ctx.strokeStyle = '#1c2331';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '9px sans-serif';
+    dbLevels.forEach((db, i) => {
+      const y = 10 + (i / (dbLevels.length - 1)) * (h - 24);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      ctx.fillText((db > 0 ? '+' : '') + db, 6, y + 3);
+    });
+
+    // Grid vertikal frekuensi (100, 1k, 10k)
+    const fTicks = [100, 1000, 10000];
+    fTicks.forEach(hz => {
+      const x = freqToXRatio(hz) * w;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      ctx.fillText(hz >= 1000 ? (hz / 1000) + 'k' : String(hz), x - 8, h - 4);
+    });
+
+    // Garis putus-putus cutoff tiap band
+    mbcBands.forEach((b, idx) => {
+      const cx = freqToXRatio(b.cutoff) * w;
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = idx === state.selectedMbcBand ? '#94a3b8' : '#475569';
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h - 12); ctx.stroke();
+      ctx.restore();
+    });
+
+    // Spectrum fill abu-abu gelap
+    const amp = (state.dspOn && state.mbcEnabled) ? (currentVuLevel / 100) : 0.1;
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(0, h - 12);
+    for (let px = 0; px <= w; px += 6) {
+      const r = px / w;
+      const lowHeavy = Math.pow(1 - r, 1.4);
+      const val = (0.2 + 0.8 * Math.abs(Math.sin(r * 9 + simPhase * 0.4))) * lowHeavy * amp * (h * 0.72);
+      ctx.lineTo(px, h - 12 - val);
+    }
+    ctx.lineTo(w, h - 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Kurva utama putih terang
+    ctx.strokeStyle = state.mbcEnabled ? '#f8fafc' : '#64748b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let px = 0; px <= w; px += 4) {
+      const hz = xRatioToFreq(px / w);
+      const gainOffset = evalMbcGainAtFreq(hz);
+      const baseY = h * 0.36;
+      const py = Math.max(10, Math.min(h - 16, baseY - (gainOffset / 12) * 24));
+      if (px === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Marker segitiga biru di band aktif
+    const activeBand = mbcBands[state.selectedMbcBand];
+    if (activeBand) {
+      const mx = freqToXRatio(activeBand.cutoff) * w;
+      const my = Math.max(14, Math.min(h - 20, h * 0.36 - (activeBand.preGain / 20) * 18));
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(mx, my + 7);
+      ctx.lineTo(mx - 6, my - 5);
+      ctx.lineTo(mx + 6, my - 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawMbcEnvAndTransfer() {
+    const b = mbcBands[state.selectedMbcBand] || mbcBands[0];
+    const envCanvas = document.getElementById('mbcEnvCanvas');
+    if (envCanvas) {
+      const ctx = envCanvas.getContext('2d');
+      const w = envCanvas.width;
+      const h = envCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#1e2533';
+      ctx.lineWidth = 1;
+      for (let gx = 1; gx < 6; gx++) {
+        const x = (w / 6) * gx;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let gy = 1; gy < 4; gy++) {
+        const y = (h / 4) * gy;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const attRatio = Math.max(0.08, Math.min(0.45, Math.log10(Math.max(1, b.attack)) / 3.5));
+      const relRatio = Math.max(0.15, Math.min(0.55, Math.log10(Math.max(10, b.release)) / 3.8));
+      const peakX = w * (0.2 + attRatio * 0.35);
+      const endX = Math.min(w - 14, peakX + w * relRatio * 0.7);
+      const baseY = h - 14;
+      const topY = 10;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(peakX * 0.55, baseY);
+      ctx.quadraticCurveTo(peakX * 0.85, topY, peakX, topY + 2);
+      ctx.quadraticCurveTo((peakX + endX) * 0.5, topY + 8, endX, baseY);
+      ctx.stroke();
+
+      // Badge A & R
+      [['A', peakX * 0.55], ['R', endX]].forEach(([lbl, lx]) => {
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(lx, baseY - 2, 7, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 8px sans-serif';
+        ctx.fillText(lbl, lx - 3, baseY + 1);
+      });
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '8px sans-serif';
+      ctx.fillText('400 ms', 8, h - 3);
+      ctx.fillText('0', w * 0.52, h - 3);
+      ctx.fillText('4000 ms', w - 34, h - 3);
+    }
+
+    const trCanvas = document.getElementById('mbcTransferCanvas');
+    if (trCanvas) {
+      const ctx = trCanvas.getContext('2d');
+      const w = trCanvas.width;
+      const h = trCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#1e2533';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 6; i++) {
+        const x = (w / 6) * i;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let j = 1; j < 4; j++) {
+        const y = (h / 4) * j;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Garis threshold putus-putus
+      const thY = h * 0.55;
+      ctx.save();
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = '#64748b';
+      ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(w, thY); ctx.stroke();
+      ctx.restore();
+
+      // Kurva transfer (gate di kiri bawah, kompresor di kanan atas)
+      const gateSlope = Math.min(2.2, Math.max(0.4, b.gateRatio * 0.75));
+      const compSlope = Math.min(1.0, Math.max(0.2, 1 / Math.max(1, b.ratio)));
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 4) {
+        const dx = (x - w * 0.45) / (w * 0.45);
+        let dy = dx;
+        if (dx < 0) dy = dx * gateSlope;
+        else dy = dx * compSlope;
+        const y = Math.max(6, Math.min(h - 6, thY - dy * (h * 0.42)));
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '8px sans-serif';
+      ctx.fillText('Compressor / Gate', 6, 11);
+      ctx.fillText('-30', 4, thY - 2);
+    }
+  }
+
+  function bindMbcSlider(trackId, fillId, thumbId, valId, minVal, maxVal, decimals, keyName) {
+    const track = document.getElementById(trackId);
+    const fill = document.getElementById(fillId);
+    const thumb = document.getElementById(thumbId);
+    const valBox = document.getElementById(valId);
+    if (!track) return;
+
+    const applyPos = (clientX) => {
+      const b = mbcBands[state.selectedMbcBand];
+      if (!b) return;
+      const rect = track.getBoundingClientRect();
+      let ratio = (clientX - rect.left) / rect.width;
+      ratio = Math.max(0, Math.min(1, ratio));
+      const raw = minVal + ratio * (maxVal - minVal);
+      b[keyName] = decimals === 0 ? Math.round(raw) : Number(raw.toFixed(decimals));
+      renderMbcAll();
+      applyMbcToEq();
+      syncAndroid();
+      pulseVuOnTouch(36);
+    };
+
+    track.addEventListener('touchstart', e => applyPos(e.touches[0].clientX), { passive: true });
+    track.addEventListener('touchmove', e => {
+      e.preventDefault();
+      applyPos(e.touches[0].clientX);
+    }, { passive: false });
+
+    const b = mbcBands[state.selectedMbcBand] || mbcBands[0];
+    const pct = Math.max(0, Math.min(100, ((b[keyName] - minVal) / (maxVal - minVal)) * 100));
+    if (fill) fill.style.width = pct + '%';
+    if (thumb) thumb.style.left = (6 + pct * 0.88) + '%';
+    if (valBox) valBox.textContent = formatComma(b[keyName], decimals);
+  }
+
+  function renderMbcAll() {
+    buildMbcBandTabs();
+    const masterSw = document.getElementById('mbcMasterSwitch');
+    if (masterSw) masterSw.classList.toggle('on', state.mbcEnabled);
+
+    const b = mbcBands[state.selectedMbcBand] || mbcBands[0];
+    const titleEl = document.getElementById('mbcBandTitle');
+    if (titleEl) titleEl.textContent = b.name;
+
+    const bandSw = document.getElementById('mbcBandSwitch');
+    if (bandSw) bandSw.classList.toggle('on', b.enabled);
+
+    const configs = [
+      ['mbcTrackCutoff',     'mbcFillCutoff',     'mbcThumbCutoff',     'mbcValCutoff',     20,    20000, 0, 'cutoff'],
+      ['mbcTrackPregain',    'mbcFillPregain',    'mbcThumbPregain',    'mbcValPregain',    -24,   24,    1, 'preGain'],
+      ['mbcTrackPostgain',   'mbcFillPostgain',   'mbcThumbPostgain',   'mbcValPostgain',   -24,   30,    1, 'postGain'],
+      ['mbcTrackThresh',     'mbcFillThresh',     'mbcThumbThresh',     'mbcValThresh',     -60,   0,     1, 'thresh'],
+      ['mbcTrackRatio',      'mbcFillRatio',      'mbcThumbRatio',      'mbcValRatio',      1.0,   10.0,  2, 'ratio'],
+      ['mbcTrackKnee',       'mbcFillKnee',       'mbcThumbKnee',       'mbcValKnee',       0,     24,    2, 'knee'],
+      ['mbcTrackAttack',     'mbcFillAttack',     'mbcThumbAttack',     'mbcValAttack',     1,     500,   2, 'attack'],
+      ['mbcTrackRelease',    'mbcFillRelease',    'mbcThumbRelease',    'mbcValRelease',    10,    4000,  0, 'release'],
+      ['mbcTrackGateThresh', 'mbcFillGateThresh', 'mbcThumbGateThresh', 'mbcValGateThresh', -70,   -10,   0, 'gateThresh'],
+      ['mbcTrackGateRatio',  'mbcFillGateRatio',  'mbcThumbGateRatio',  'mbcValGateRatio',  1.0,   8.0,   2, 'gateRatio']
+    ];
+
+    configs.forEach(([trId, flId, thId, vlId, mn, mx, dec, k]) => {
+      const pct = Math.max(0, Math.min(100, ((b[k] - mn) / (mx - mn)) * 100));
+      const fl = document.getElementById(flId);
+      const th = document.getElementById(thId);
+      const vl = document.getElementById(vlId);
+      if (fl) fl.style.width = pct + '%';
+      if (th) th.style.left = (6 + pct * 0.88) + '%';
+      if (vl) vl.textContent = formatComma(b[k], dec);
+    });
+
+    drawMbcMainGraph();
+    drawMbcEnvAndTransfer();
+  }
+
+  function initMbcSliders() {
+    bindMbcSlider('mbcTrackCutoff',     'mbcFillCutoff',     'mbcThumbCutoff',     'mbcValCutoff',     20,    20000, 0, 'cutoff');
+    bindMbcSlider('mbcTrackPregain',    'mbcFillPregain',    'mbcThumbPregain',    'mbcValPregain',    -24,   24,    1, 'preGain');
+    bindMbcSlider('mbcTrackPostgain',   'mbcFillPostgain',   'mbcThumbPostgain',   'mbcValPostgain',   -24,   30,    1, 'postGain');
+    bindMbcSlider('mbcTrackThresh',     'mbcFillThresh',     'mbcThumbThresh',     'mbcValThresh',     -60,   0,     1, 'thresh');
+    bindMbcSlider('mbcTrackRatio',      'mbcFillRatio',      'mbcThumbRatio',      'mbcValRatio',      1.0,   10.0,  2, 'ratio');
+    bindMbcSlider('mbcTrackKnee',       'mbcFillKnee',       'mbcThumbKnee',       'mbcValKnee',       0,     24,    2, 'knee');
+    bindMbcSlider('mbcTrackAttack',     'mbcFillAttack',     'mbcThumbAttack',     'mbcValAttack',     1,     500,   2, 'attack');
+    bindMbcSlider('mbcTrackRelease',    'mbcFillRelease',    'mbcThumbRelease',    'mbcValRelease',    10,    4000,  0, 'release');
+    bindMbcSlider('mbcTrackGateThresh', 'mbcFillGateThresh', 'mbcThumbGateThresh', 'mbcValGateThresh', -70,   -10,   0, 'gateThresh');
+    bindMbcSlider('mbcTrackGateRatio',  'mbcFillGateRatio',  'mbcThumbGateRatio',  'mbcValGateRatio',  1.0,   8.0,   2, 'gateRatio');
+  }
+
   function toggleBypass() {
     state.dspOn = !state.dspOn;
     const btn = document.getElementById('btnBypass');
@@ -2645,6 +3307,8 @@
   bindSideVolFader('R');
   bindParamInteractions();
   renderParamControls();
+  initMbcSliders();
+  renderMbcAll();
   drawCurve();
   setTimeout(syncAndroid, 300);
 </script>
