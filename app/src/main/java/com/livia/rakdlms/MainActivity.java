@@ -31,8 +31,8 @@ public class MainActivity extends AppCompatActivity {
 
     private float currentInputGain = -2f;
     private float currentMasterGain = 0f;
-    private float bbeLoContour = 55f;
-    private float bbeProcess = 35f;
+    private float bbeLoContour = 35f;
+    private float bbeProcess = 30f;
     private boolean dspEnabled = true;
 
     private static final float[] FREQ_31 = {
@@ -149,10 +149,10 @@ public class MainActivity extends AppCompatActivity {
 
                     DynamicsProcessing.Limiter limiter = config.getLimiterByChannelIndex(ch);
                     limiter.setEnabled(true);
-                    limiter.setAttackTime(1f);
-                    limiter.setReleaseTime(60f);
-                    limiter.setRatio(12f);
-                    limiter.setThreshold(-3.0f);
+                    limiter.setAttackTime(2f);
+                    limiter.setReleaseTime(80f);
+                    limiter.setRatio(6f);
+                    limiter.setThreshold(-1.0f);
                     limiter.setPostGain(0f);
                     config.setLimiterByChannelIndex(ch, limiter);
                 }
@@ -257,19 +257,18 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         float avg = count > 0 ? (sum / count) : 0f;
-        return (avg * 0.35f) + (signedMax * 0.65f);
+        return (avg * 0.6f) + (signedMax * 0.4f);
     }
 
     private float getComputedBandGain(int bandIndex) {
         float bbeBoost = 0f;
         if (bandIndex >= 0 && bandIndex <= 10) {
-            bbeBoost += (bbeLoContour / 100f) * 8.5f;
+            bbeBoost += (bbeLoContour / 100f) * 2.5f;
         }
         if (bandIndex >= 21 && bandIndex <= 30) {
-            bbeBoost += (bbeProcess / 100f) * 5.0f;
+            bbeBoost += (bbeProcess / 100f) * 2.0f;
         }
-        float lowScale = (bandIndex <= 10) ? 1.35f : 1.2f;
-        return Math.max(-12f, Math.min(12f, userEqGains[bandIndex] * lowScale + bbeBoost));
+        return Math.max(-12f, Math.min(12f, userEqGains[bandIndex] + bbeBoost));
     }
 
     private void applyAllEqAndBbe() {
@@ -298,11 +297,11 @@ public class MainActivity extends AppCompatActivity {
                     int centerHz = globalEq.getCenterFreq(b) / 1000;
                     float bandDb;
                     if (centerHz < 240) {
-                        bandDb = getPeakOrAverageGainForRange(0, 10) * 1.4f + ((bbeLoContour / 100f) * 8.0f);
+                        bandDb = getPeakOrAverageGainForRange(0, 10) + ((bbeLoContour / 100f) * 2.5f);
                     } else if (centerHz < 1600) {
-                        bandDb = getPeakOrAverageGainForRange(11, 19) * 1.2f;
+                        bandDb = getPeakOrAverageGainForRange(11, 19);
                     } else {
-                        bandDb = getPeakOrAverageGainForRange(20, 30) * 1.2f + ((bbeProcess / 100f) * 4.5f);
+                        bandDb = getPeakOrAverageGainForRange(20, 30) + ((bbeProcess / 100f) * 2.0f);
                     }
                     bandDb = Math.max(-12f, Math.min(12f, bandDb));
                     short levelMb = (short) Math.max(minMb, Math.min(maxMb, Math.round(bandDb * 100f)));
@@ -326,7 +325,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (loudnessEnhancer != null) {
             try {
-                int gainMb = Math.round(Math.max(-1500f, Math.min(2000f, (totalGain + 4f) * 120f)));
+                int gainMb = Math.round(Math.max(-1500f, Math.min(1200f, totalGain * 80f)));
                 loudnessEnhancer.setTargetGain(gainMb);
                 loudnessEnhancer.setEnabled(dspEnabled);
             } catch (Exception e) {
@@ -362,9 +361,10 @@ public class MainActivity extends AppCompatActivity {
         public void setLimiter(boolean enabled, float thresholdDb) {
             if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 try {
+                    float safeThresh = Math.max(-3.0f, Math.min(-0.5f, thresholdDb));
                     for (int ch = 0; ch < 2; ch++) {
                         DynamicsProcessing.Limiter lim = new DynamicsProcessing.Limiter(
-                                enabled, true, 1, 1f, 60f, 12f, thresholdDb, 0f
+                                enabled, true, 1, 2f, 80f, 6f, safeThresh, 0f
                         );
                         globalDsp.setLimiterByChannelIndex(ch, lim);
                     }
