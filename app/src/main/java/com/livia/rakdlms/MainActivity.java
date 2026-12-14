@@ -319,14 +319,14 @@ public class MainActivity extends AppCompatActivity {
         public void setMaster(float inputDb, float masterDb) {
             currentInputGain = inputDb;
             currentMasterGain = masterDb;
-            applyGainToEffects();
+            runOnUiThread(() -> applyGainToEffects());
         }
 
         @JavascriptInterface
         public void setEqBand(int index, float gainDb) {
             if (index >= 0 && index < 31) {
                 userEqGains[index] = gainDb;
-                applyAllEqAndBbe();
+                runOnUiThread(() -> applyAllEqAndBbe());
             }
         }
 
@@ -334,17 +334,21 @@ public class MainActivity extends AppCompatActivity {
         public void setBbe(float loContourPct, float processPct) {
             bbeLoContour = loContourPct;
             bbeProcess = processPct;
-            applyAllEqAndBbe();
+            runOnUiThread(() -> applyAllEqAndBbe());
         }
 
         @JavascriptInterface
         public void setLimiter(boolean enabled, float thresholdDb) {
             if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                for (int ch = 0; ch < 2; ch++) {
-                    DynamicsProcessing.Limiter lim = new DynamicsProcessing.Limiter(
-                            enabled, true, 1, 1f, 60f, 12f, thresholdDb, 0f
-                    );
-                    globalDsp.setLimiterByChannelIndex(ch, lim);
+                try {
+                    for (int ch = 0; ch < 2; ch++) {
+                        DynamicsProcessing.Limiter lim = new DynamicsProcessing.Limiter(
+                                enabled, true, 1, 1f, 60f, 12f, thresholdDb, 0f
+                        );
+                        globalDsp.setLimiterByChannelIndex(ch, lim);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
                 }
             }
         }
@@ -352,27 +356,17 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void setGlobalBypass(boolean active) {
             dspEnabled = active;
-            if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                try {
-                    globalDsp.setEnabled(dspEnabled);
-                } catch (Exception e) {
-                    e.printStackTrace();
+            runOnUiThread(() -> {
+                if (globalDsp != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    try { globalDsp.setEnabled(dspEnabled); } catch (Exception e) { e.printStackTrace(); }
                 }
-            }
-            if (globalEq != null) {
-                try {
-                    globalEq.setEnabled(dspEnabled);
-                } catch (Exception e) {
-                    e.printStackTrace();
+                if (globalEq != null) {
+                    try { globalEq.setEnabled(dspEnabled); } catch (Exception e) { e.printStackTrace(); }
                 }
-            }
-            if (loudnessEnhancer != null) {
-                try {
-                    loudnessEnhancer.setEnabled(dspEnabled);
-                } catch (Exception e) {
-                    e.printStackTrace();
+                if (loudnessEnhancer != null) {
+                    try { loudnessEnhancer.setEnabled(dspEnabled); } catch (Exception e) { e.printStackTrace(); }
                 }
-            }
+            });
         }
 
         @JavascriptInterface
