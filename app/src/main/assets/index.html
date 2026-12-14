@@ -949,14 +949,14 @@
   };
 
   const consoleStrips = [
-    { id: 'gain', name: 'GAIN',  color: '#38bdf8', min: -24, max: 6,  val: -2.0, on: true, bands: [] },
+    { id: 'gain', name: 'GAIN',  color: '#38bdf8', min: -24, max: 12, val: -2.0, on: true, bands: [] },
     { id: 'low',  name: 'LOW',   color: '#4ade80', min: -12, max: 12, val: 3.5,  on: true, bands: [5,6,7,8,9,10] },
     { id: 'mid',  name: 'MID',   color: '#38bdf8', min: -12, max: 12, val: 0.5,  on: true, bands: [16,17,18,19,20] },
     { id: 'high', name: 'HIGH',  color: '#c084fc', min: -12, max: 12, val: 1.0,  on: true, bands: [26,27,28,29,30] },
     { id: 'bass', name: 'BASS',  color: '#fb923c', min: -12, max: 12, val: 4.5,  on: true, bands: [0,1,2,3,4,5,6] },
     { id: 'lvol', name: 'L VOL', color: '#facc15', min: -24, max: 6,  val: 0.0,  on: true, bands: [] },
     { id: 'rvol', name: 'R VOL', color: '#facc15', min: -24, max: 6,  val: 0.0,  on: true, bands: [] },
-    { id: 'main', name: 'MAIN',  color: '#f87171', min: -24, max: 3,  val: 0.0,  on: true, bands: [] }
+    { id: 'main', name: 'MAIN',  color: '#f87171', min: -24, max: 12, val: 0.0,  on: true, bands: [] }
   ];
 
   const freqTable31 = [
@@ -1157,7 +1157,7 @@
     const sideAvg = (state.volL + state.volR) / 2;
     const dlmsAvg = getDlmsOutGainAvg();
     const isMutedLow = (inGain <= -23.5 && mainGain <= -23.5 && sideAvg <= -23.5) || dlmsAvg <= -23.5;
-    const totalOut = isMutedLow ? -36 : Math.max(-36, Math.min(6, sideAvg + mainGain + (dlmsAvg * 0.5)));
+    const totalOut = isMutedLow ? -36 : Math.max(-36, Math.min(12, sideAvg + mainGain + (dlmsAvg * 0.5)));
     window.AndroidDSP.setMaster(isMutedLow ? -36 : inGain, totalOut);
     window.AndroidDSP.setBbe(isMutedLow ? 0 : 55, isMutedLow ? 0 : 35);
     window.AndroidDSP.setLimiter(true, -3.0);
