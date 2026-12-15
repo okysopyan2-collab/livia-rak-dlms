@@ -1004,167 +1004,244 @@
     padding: 0;
   }
 
-  /* TAB 6: MULTIBAND COMPRESSION (MBC) */
+  /* TAB 6: MULTIBAND COMPRESSION (EQUALIZER314 STYLE) */
+  .mbc-sheet {
+    background: #090a0d;
+    border: 1px solid #1e222b;
+    border-radius: 10px;
+    padding: 12px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
   .mbc-top-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 6px;
-    gap: 8px;
+    padding: 2px 4px;
   }
   .mbc-title-main {
-    font-size: 12px;
-    font-weight: 800;
-    color: #f1f5f9;
+    font-size: 20px;
+    font-weight: 700;
+    color: #f3f4f6;
+    letter-spacing: -0.2px;
   }
   .mbc-switch {
-    width: 44px;
-    height: 22px;
-    border-radius: 11px;
-    background: #334155;
-    border: 1px solid #475569;
+    width: 52px;
+    height: 28px;
+    border-radius: 14px;
+    background: #272a32;
+    border: 1px solid #3b404d;
     position: relative;
     cursor: pointer;
-    transition: background 140ms ease;
+    transition: background 150ms ease, border-color 150ms ease;
+    flex-shrink: 0;
   }
   .mbc-switch.on {
-    background: #e2e8f0;
+    background: #f3f4f6;
+    border-color: #ffffff;
   }
   .mbc-switch::after {
     content: "";
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 16px;
-    height: 16px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    background: #0f172a;
-    transition: transform 140ms ease;
+    background: #9ca3af;
+    transition: transform 150ms ease, background 150ms ease;
   }
   .mbc-switch.on::after {
-    transform: translateX(22px);
-    background: #090d16;
+    transform: translateX(24px);
+    background: #0b0d12;
   }
+
   .mbc-graph-box {
-    background: #0a0d12;
-    border: 1px solid #273040;
-    border-radius: 8px;
-    padding: 5px;
-    margin-bottom: 6px;
+    background: #0e1015;
+    border: 1px solid #20242e;
+    border-radius: 16px;
+    padding: 8px;
+    position: relative;
   }
   canvas.mbc-canvas {
     width: 100%;
-    height: 118px;
-    background: #0d1016;
-    border-radius: 6px;
+    height: 220px;
+    background: transparent;
+    border-radius: 10px;
     display: block;
     touch-action: none;
   }
+
   .mbc-band-tabs {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-    margin-bottom: 6px;
-  }
-  .mbc-band-btn {
-    background: #141820;
-    border: 1px solid #2b3446;
-    color: #cbd5e1;
-    border-radius: 7px;
-    padding: 8px 4px;
-    font-size: 10px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-  .mbc-band-btn.active {
-    background: #f8fafc;
-    border-color: #ffffff;
-    color: #090d16;
-  }
-  .mbc-sub-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    margin-bottom: 6px;
-  }
-  canvas.mbc-mini-canvas {
-    width: 100%;
-    height: 76px;
-    background: #0c0f15;
-    border: 1px solid #252e3e;
-    border-radius: 6px;
-    display: block;
-  }
-  .mbc-params-card {
-    background: #12161e;
-    border: 1px solid #252e3e;
-    border-radius: 8px;
-    padding: 7px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-  .mbc-band-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 4px;
-    border-bottom: 1px solid #222b3a;
-  }
-  .mbc-band-name {
-    font-size: 11px;
-    font-weight: 800;
-    color: #f8fafc;
-  }
-  .mbc-param-row {
-    display: grid;
-    grid-template-columns: 92px 1fr 56px;
-    align-items: center;
     gap: 8px;
   }
-  .mbc-param-lbl {
-    font-size: 9px;
+  .mbc-band-btn {
+    background: #14161c;
+    border: 1px solid #262a34;
+    color: #e5e7eb;
+    border-radius: 12px;
+    padding: 13px 6px;
+    font-size: 16px;
     font-weight: 700;
-    color: #cbd5e1;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .mbc-band-btn.active {
+    background: #f9fafb;
+    border-color: #ffffff;
+    color: #090b0f;
+  }
+
+  .mbc-params-card {
+    background: #14161c;
+    border: 1px solid #232732;
+    border-radius: 18px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .mbc-band-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding-bottom: 4px;
+  }
+  .mbc-band-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: #f3f4f6;
+    text-align: left;
+  }
+  .mbc-band-color-swatch {
+    width: 34px;
+    height: 26px;
+    border-radius: 6px;
+    background: #7dd3fc;
+    border: 1px solid #bae6fd;
+    justify-self: center;
+  }
+  .mbc-band-switch-wrap {
+    justify-self: end;
+  }
+
+  .mbc-param-row {
+    display: grid;
+    grid-template-columns: 106px 1fr 78px;
+    align-items: center;
+    gap: 10px;
+  }
+  .mbc-param-lbl {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e5e7eb;
+    white-space: nowrap;
   }
   .mbc-slider-track {
     position: relative;
-    height: 18px;
-    background: #090c11;
-    border: 1px solid #263042;
-    border-radius: 9px;
+    height: 24px;
+    display: flex;
+    align-items: center;
     touch-action: none;
+    cursor: pointer;
+  }
+  .mbc-slider-rail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: #2b303c;
+    border-radius: 2px;
+    pointer-events: none;
   }
   .mbc-slider-fill {
     position: absolute;
     left: 0;
-    top: 6px;
-    bottom: 6px;
-    background: #475569;
-    border-radius: 3px;
+    height: 4px;
+    background: #6b7280;
+    border-radius: 2px;
     pointer-events: none;
   }
   .mbc-slider-thumb {
     position: absolute;
     top: 50%;
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
-    background: #cbd5e1;
-    border: 1px solid #fff;
+    background: #d1d5db;
+    border: 1px solid #f9fafb;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.65);
     transform: translate(-50%, -50%);
     pointer-events: none;
   }
   .mbc-val-box {
-    background: #1a202c;
-    border: 1px solid #2e384b;
-    border-radius: 6px;
-    padding: 4px 5px;
-    font-size: 9px;
-    font-weight: 800;
-    color: #e2e8f0;
+    background: #20232b;
+    border: 1px solid #303542;
+    border-radius: 10px;
+    padding: 8px 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #f3f4f6;
     text-align: center;
     white-space: nowrap;
+  }
+
+  .mbc-comp-preview {
+    background: #0e1015;
+    border: 1px solid #20242e;
+    border-radius: 12px;
+    padding: 6px;
+  }
+  .mbc-comp-head {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #9ca3af;
+    margin-bottom: 4px;
+  }
+  canvas.mbc-mini-canvas {
+    width: 100%;
+    height: 68px;
+    background: transparent;
+    display: block;
+  }
+
+  .mbc-bottom-dock {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    background: #101217;
+    border: 1px solid #20242e;
+    border-radius: 12px;
+    padding: 8px 6px;
+    align-items: center;
+  }
+  .mbc-dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 6px;
+  }
+  .mbc-dock-icon {
+    font-size: 14px;
+    font-weight: 800;
+    color: #e5e7eb;
+    line-height: 1.1;
+  }
+  .mbc-dock-lbl {
+    font-size: 9px;
+    font-weight: 800;
+    color: #9ca3af;
+    letter-spacing: 0.4px;
+  }
+  .mbc-dock-lbl.active-lbl {
+    color: #f9fafb;
   }
 </style>
 </head>
@@ -1465,38 +1542,33 @@
   </div>
 </div>
 
-<!-- TAB 6: MULTIBAND COMPRESSION (MBC) -->
+<!-- TAB 6: MULTIBAND COMPRESSION (PERSIS EQUALIZER314) -->
 <div class="tab-panel" id="panel-mbc">
-  <div class="rack-unit">
+  <div class="mbc-sheet">
     <div class="mbc-top-bar">
       <div class="mbc-title-main">Multiband Compression</div>
       <div class="mbc-switch on" id="mbcMasterSwitch" onclick="toggleMbcMaster()"></div>
     </div>
 
     <div class="mbc-graph-box">
-      <canvas class="mbc-canvas" id="mbcMainCanvas" width="600" height="118"></canvas>
+      <canvas class="mbc-canvas" id="mbcMainCanvas" width="600" height="220"></canvas>
     </div>
 
     <div class="mbc-band-tabs" id="mbcBandTabs"></div>
 
-    <div class="mbc-sub-grid">
-      <div class="mbc-graph-box" style="margin-bottom:0;">
-        <canvas class="mbc-mini-canvas" id="mbcEnvCanvas" width="300" height="76"></canvas>
-      </div>
-      <div class="mbc-graph-box" style="margin-bottom:0;">
-        <canvas class="mbc-mini-canvas" id="mbcTransferCanvas" width="300" height="76"></canvas>
-      </div>
-    </div>
-
     <div class="mbc-params-card">
       <div class="mbc-band-header">
         <span class="mbc-band-name" id="mbcBandTitle">Band 1</span>
-        <div class="mbc-switch on" id="mbcBandSwitch" onclick="toggleMbcCurrentBand()"></div>
+        <div class="mbc-band-color-swatch" id="mbcBandSwatch"></div>
+        <div class="mbc-band-switch-wrap">
+          <div class="mbc-switch on" id="mbcBandSwitch" onclick="toggleMbcCurrentBand()"></div>
+        </div>
       </div>
 
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Cutoff (Hz)</span>
         <div class="mbc-slider-track" id="mbcTrackCutoff">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillCutoff"></div>
           <div class="mbc-slider-thumb" id="mbcThumbCutoff"></div>
         </div>
@@ -1506,6 +1578,7 @@
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Pre-Gain (dB)</span>
         <div class="mbc-slider-track" id="mbcTrackPregain">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillPregain"></div>
           <div class="mbc-slider-thumb" id="mbcThumbPregain"></div>
         </div>
@@ -1515,15 +1588,17 @@
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Post-Gain (dB)</span>
         <div class="mbc-slider-track" id="mbcTrackPostgain">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillPostgain"></div>
           <div class="mbc-slider-thumb" id="mbcThumbPostgain"></div>
         </div>
-        <div class="mbc-val-box" id="mbcValPostgain">12,0</div>
+        <div class="mbc-val-box" id="mbcValPostgain">30,0</div>
       </div>
 
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Thresh (dB)</span>
         <div class="mbc-slider-track" id="mbcTrackThresh">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillThresh"></div>
           <div class="mbc-slider-thumb" id="mbcThumbThresh"></div>
         </div>
@@ -1533,6 +1608,7 @@
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Ratio (X:1)</span>
         <div class="mbc-slider-track" id="mbcTrackRatio">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillRatio"></div>
           <div class="mbc-slider-thumb" id="mbcThumbRatio"></div>
         </div>
@@ -1542,6 +1618,7 @@
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Knee (dB)</span>
         <div class="mbc-slider-track" id="mbcTrackKnee">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillKnee"></div>
           <div class="mbc-slider-thumb" id="mbcThumbKnee"></div>
         </div>
@@ -1551,6 +1628,7 @@
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Attack (ms)</span>
         <div class="mbc-slider-track" id="mbcTrackAttack">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillAttack"></div>
           <div class="mbc-slider-thumb" id="mbcThumbAttack"></div>
         </div>
@@ -1560,6 +1638,7 @@
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Release (ms)</span>
         <div class="mbc-slider-track" id="mbcTrackRelease">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillRelease"></div>
           <div class="mbc-slider-thumb" id="mbcThumbRelease"></div>
         </div>
@@ -1569,6 +1648,7 @@
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Gate Thresh (dB)</span>
         <div class="mbc-slider-track" id="mbcTrackGateThresh">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillGateThresh"></div>
           <div class="mbc-slider-thumb" id="mbcThumbGateThresh"></div>
         </div>
@@ -1578,10 +1658,39 @@
       <div class="mbc-param-row">
         <span class="mbc-param-lbl">Gate Ratio (X:1)</span>
         <div class="mbc-slider-track" id="mbcTrackGateRatio">
+          <div class="mbc-slider-rail"></div>
           <div class="mbc-slider-fill" id="mbcFillGateRatio"></div>
           <div class="mbc-slider-thumb" id="mbcThumbGateRatio"></div>
         </div>
         <div class="mbc-val-box" id="mbcValGateRatio">1,34</div>
+      </div>
+    </div>
+
+    <div class="mbc-comp-preview">
+      <div class="mbc-comp-head">Compressor (above threshold)</div>
+      <canvas class="mbc-mini-canvas" id="mbcTransferCanvas" width="560" height="68"></canvas>
+    </div>
+
+    <div class="mbc-bottom-dock">
+      <div class="mbc-dock-item" onclick="switchTab('eq')">
+        <span class="mbc-dock-icon">▮▮▮</span>
+        <span class="mbc-dock-lbl active-lbl">ON</span>
+      </div>
+      <div class="mbc-dock-item" onclick="switchTab('mbc')">
+        <span class="mbc-dock-icon">⇕</span>
+        <span class="mbc-dock-lbl active-lbl">ON</span>
+      </div>
+      <div class="mbc-dock-item" onclick="toggleBypass()">
+        <span class="mbc-dock-icon" id="mbcDockPwrIcon">⏻</span>
+        <span class="mbc-dock-lbl" id="mbcDockPwrLbl">DSP</span>
+      </div>
+      <div class="mbc-dock-item" onclick="switchTab('param')">
+        <span class="mbc-dock-icon">🎛</span>
+        <span class="mbc-dock-lbl active-lbl">ON</span>
+      </div>
+      <div class="mbc-dock-item" onclick="switchTab('dlms')">
+        <span class="mbc-dock-icon">⚙</span>
+        <span class="mbc-dock-lbl">DLMS</span>
       </div>
     </div>
   </div>
@@ -1601,9 +1710,9 @@
   };
 
   const mbcBands = [
-    { name: 'Band 1', enabled: true, cutoff: 120,  preGain: 11.8, postGain: 12.0, thresh: -18.9, ratio: 1.22, knee: 8.00, attack: 255.38, release: 2390, gateThresh: -32, gateRatio: 1.34 },
-    { name: 'Band 2', enabled: true, cutoff: 950,  preGain: 0.0,  postGain: 0.0,  thresh: -16.0, ratio: 2.00, knee: 6.00, attack: 35.00,  release: 240,  gateThresh: -40, gateRatio: 1.50 },
-    { name: 'Band 3', enabled: true, cutoff: 6500, preGain: 1.5,  postGain: 1.0,  thresh: -14.0, ratio: 1.80, knee: 5.00, attack: 18.00,  release: 180,  gateThresh: -42, gateRatio: 1.20 }
+    { name: 'Band 1', swatch: '#7dd3fc', enabled: true, cutoff: 120,  preGain: 11.8, postGain: 30.0, thresh: -18.9, ratio: 1.22, knee: 8.00, attack: 255.38, release: 2390, gateThresh: -32, gateRatio: 1.34 },
+    { name: 'Band 2', swatch: '#93c5fd', enabled: true, cutoff: 950,  preGain: 0.0,  postGain: 0.0,  thresh: -16.0, ratio: 2.00, knee: 6.00, attack: 35.00,  release: 240,  gateThresh: -40, gateRatio: 1.50 },
+    { name: 'Band 3', swatch: '#a5b4fc', enabled: true, cutoff: 6500, preGain: 1.5,  postGain: 1.0,  thresh: -14.0, ratio: 1.80, knee: 5.00, attack: 18.00,  release: 180,  gateThresh: -42, gateRatio: 1.20 }
   ];
 
   const paramNodes = [
@@ -2942,7 +3051,7 @@
     qTrack.addEventListener('touchmove', e => { e.preventDefault(); moveQSlider(e.touches[0].clientX); }, { passive: false });
   }
 
-  /* TAB 6: MULTIBAND COMPRESSION (MBC) */
+  /* TAB 6: MULTIBAND COMPRESSION (EQUALIZER314 STYLE) */
   function buildMbcBandTabs() {
     const wrap = document.getElementById('mbcBandTabs');
     if (!wrap) return;
@@ -2975,6 +3084,7 @@
     const n = mbcBands.length + 1;
     mbcBands.push({
       name: `Band ${n}`,
+      swatch: '#67e8f9',
       enabled: true,
       cutoff: 12000,
       preGain: 0.0,
@@ -3011,6 +3121,21 @@
     pulseVuOnTouch(36);
   }
 
+  function resetCurrentMbcBand() {
+    const idx = state.selectedMbcBand;
+    if (idx === 0) {
+      mbcBands[0] = { name: 'Band 1', swatch: '#7dd3fc', enabled: true, cutoff: 120, preGain: 11.8, postGain: 30.0, thresh: -18.9, ratio: 1.22, knee: 8.00, attack: 255.38, release: 2390, gateThresh: -32, gateRatio: 1.34 };
+    } else if (mbcBands[idx]) {
+      mbcBands[idx].preGain = 0;
+      mbcBands[idx].postGain = 0;
+      mbcBands[idx].thresh = -15;
+      mbcBands[idx].ratio = 1.5;
+    }
+    renderMbcAll();
+    applyMbcToEq();
+    syncAndroid(true);
+  }
+
   function evalMbcGainAtFreq(hz) {
     if (!state.mbcEnabled) return 0;
     let total = 0;
@@ -3020,12 +3145,12 @@
       if (!b.enabled) continue;
       const prevCut = i === 0 ? 20 : sorted[i - 1].cutoff;
       const curCut = b.cutoff;
-      if (hz >= prevCut * 0.75 && hz <= curCut * 1.35) {
-        const compGr = b.thresh < -15 ? (-Math.abs(b.thresh + 15) * 0.12 * (b.ratio - 1)) : 0;
-        total += (b.preGain * 0.25) + (b.postGain * 0.25) + compGr;
+      if (hz >= prevCut * 0.75 && hz <= curCut * 1.45) {
+        const compGr = b.thresh < -15 ? (-Math.abs(b.thresh + 15) * 0.1 * (b.ratio - 1)) : 0;
+        total += (b.preGain * 0.45) + (b.postGain * 0.15) + compGr;
       }
     }
-    return Math.max(-12, Math.min(12, total));
+    return Math.max(-18, Math.min(20, total));
   }
 
   function applyMbcToEq() {
@@ -3047,172 +3172,174 @@
     ctx.clearRect(0, 0, w, h);
 
     const dbLevels = [20, 10, 0, -10, -20];
-    ctx.strokeStyle = '#1c2331';
+    const plotTop = 14;
+    const plotBottom = h - 24;
+    const plotH = plotBottom - plotTop;
+
+    ctx.strokeStyle = '#1f2430';
     ctx.lineWidth = 1;
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '9px sans-serif';
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '11px sans-serif';
     dbLevels.forEach((db, i) => {
-      const y = 10 + (i / (dbLevels.length - 1)) * (h - 24);
+      const y = plotTop + (i / (dbLevels.length - 1)) * plotH;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      ctx.fillText((db > 0 ? '+' : '') + db, 6, y + 3);
+      ctx.fillText((db > 0 ? '+' : '') + db, 6, y - 2);
     });
 
     const fTicks = [100, 1000, 10000];
     fTicks.forEach(hz => {
       const x = freqToXRatio(hz) * w;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      ctx.fillText(hz >= 1000 ? (hz / 1000) + 'k' : String(hz), x - 8, h - 4);
+      ctx.beginPath(); ctx.moveTo(x, plotTop); ctx.lineTo(x, plotBottom); ctx.stroke();
+      ctx.fillText(hz >= 1000 ? (hz / 1000) + 'k' : String(hz), x - 8, h - 6);
     });
 
+    // Garis putus-putus batas band seperti Equalizer314
     mbcBands.forEach((b, idx) => {
       const cx = freqToXRatio(b.cutoff) * w;
       ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = idx === state.selectedMbcBand ? '#94a3b8' : '#475569';
-      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h - 12); ctx.stroke();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = idx === state.selectedMbcBand ? '#9ca3af' : '#4b5563';
+      ctx.beginPath(); ctx.moveTo(cx, plotTop); ctx.lineTo(cx, plotBottom); ctx.stroke();
       ctx.restore();
     });
 
-    const amp = (state.dspOn && state.mbcEnabled) ? (currentVuLevel / 100) : 0.1;
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+    // Area spektrum abu-abu gelap di bawah
+    const amp = (state.dspOn && state.mbcEnabled) ? Math.max(0.25, currentVuLevel / 100) : 0.08;
+    ctx.fillStyle = 'rgba(156, 163, 175, 0.20)';
     ctx.beginPath();
-    ctx.moveTo(0, h - 12);
-    for (let px = 0; px <= w; px += 6) {
+    ctx.moveTo(0, plotBottom);
+    for (let px = 0; px <= w; px += 5) {
       const r = px / w;
-      const lowHeavy = Math.pow(1 - r, 1.4);
-      const val = (0.2 + 0.8 * Math.abs(Math.sin(r * 9 + simPhase * 0.4))) * lowHeavy * amp * (h * 0.72);
-      ctx.lineTo(px, h - 12 - val);
+      const lowHeavy = Math.pow(1 - r, 1.8);
+      const specWave = (0.35 + 0.65 * Math.abs(Math.sin(r * 16 + simPhase * 0.45))) * lowHeavy;
+      const y = Math.max(plotTop + 6, plotBottom - specWave * amp * plotH * 0.92);
+      ctx.lineTo(px, y);
     }
-    ctx.lineTo(w, h - 12);
+    ctx.lineTo(w, plotBottom);
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = state.mbcEnabled ? '#f8fafc' : '#64748b';
-    ctx.lineWidth = 2;
+    // Garis putus-putus kurva referensi
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#6b7280';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let px = 0; px <= w; px += 6) {
+      const r = px / w;
+      const refY = plotTop + plotH * (0.28 + 0.25 * Math.sin(r * Math.PI * 1.3));
+      if (px === 0) ctx.moveTo(px, refY);
+      else ctx.lineTo(px, refY);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Kurva utama putih terang
+    const zeroY = plotTop + (2 / 4) * plotH;
+    ctx.strokeStyle = state.mbcEnabled ? '#f9fafb' : '#6b7280';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     for (let px = 0; px <= w; px += 4) {
       const hz = xRatioToFreq(px / w);
       const gainOffset = evalMbcGainAtFreq(hz);
-      const baseY = h * 0.36;
-      const py = Math.max(10, Math.min(h - 16, baseY - (gainOffset / 12) * 24));
+      const py = Math.max(plotTop + 4, Math.min(plotBottom - 4, zeroY - (gainOffset / 20) * (plotH * 0.5)));
       if (px === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     ctx.stroke();
 
+    // Segitiga penanda biru muda seperti pada tangkapan layar
     const activeBand = mbcBands[state.selectedMbcBand];
     if (activeBand) {
       const mx = freqToXRatio(activeBand.cutoff) * w;
-      const my = Math.max(14, Math.min(h - 20, h * 0.36 - (activeBand.preGain / 20) * 18));
-      ctx.fillStyle = '#38bdf8';
+      const gOff = evalMbcGainAtFreq(activeBand.cutoff);
+      const my = Math.max(plotTop + 10, Math.min(plotBottom - 10, zeroY - (gOff / 20) * (plotH * 0.5)));
+      ctx.fillStyle = '#7dd3fc';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(mx, my + 7);
-      ctx.lineTo(mx - 6, my - 5);
-      ctx.lineTo(mx + 6, my - 5);
+      ctx.moveTo(mx, my + 8);
+      ctx.lineTo(mx - 8, my - 7);
+      ctx.lineTo(mx + 8, my - 7);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
     }
+
+    // Ikon pojok kiri atas & kanan atas
+    ctx.fillStyle = '#181b22';
+    ctx.strokeStyle = '#2d3340';
+    ctx.lineWidth = 1;
+    [[8, 6], [42, 6], [w - 86, 6], [w - 50, 6], [w - 14, 6]].forEach(([bx, by]) => {
+      const x0 = bx < w / 2 ? bx : bx - 26;
+      ctx.beginPath();
+      ctx.roundRect(x0, by, 26, 22, 6);
+      ctx.fill(); ctx.stroke();
+    });
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath();
+    ctx.moveTo(21, 22); ctx.lineTo(14, 12); ctx.lineTo(28, 12); ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#d1d5db';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(55, 11); ctx.lineTo(55, 23); ctx.stroke();
+
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.beginPath(); ctx.arc(w - 73, 17, 6, 0.3, Math.PI * 1.85); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(w - 43, 21); ctx.lineTo(w - 37, 13); ctx.lineTo(w - 31, 21);
+    ctx.stroke();
   }
 
-  function drawMbcEnvAndTransfer() {
+  function drawMbcTransfer() {
     const b = mbcBands[state.selectedMbcBand] || mbcBands[0];
-    const envCanvas = document.getElementById('mbcEnvCanvas');
-    if (envCanvas) {
-      const ctx = envCanvas.getContext('2d');
-      const w = envCanvas.width;
-      const h = envCanvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      ctx.strokeStyle = '#1e2533';
-      ctx.lineWidth = 1;
-      for (let gx = 1; gx < 6; gx++) {
-        const x = (w / 6) * gx;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let gy = 1; gy < 4; gy++) {
-        const y = (h / 4) * gy;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
-
-      const attRatio = Math.max(0.08, Math.min(0.45, Math.log10(Math.max(1, b.attack)) / 3.5));
-      const relRatio = Math.max(0.15, Math.min(0.55, Math.log10(Math.max(10, b.release)) / 3.8));
-      const peakX = w * (0.2 + attRatio * 0.35);
-      const endX = Math.min(w - 14, peakX + w * relRatio * 0.7);
-      const baseY = h - 14;
-      const topY = 10;
-
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(peakX * 0.55, baseY);
-      ctx.quadraticCurveTo(peakX * 0.85, topY, peakX, topY + 2);
-      ctx.quadraticCurveTo((peakX + endX) * 0.5, topY + 8, endX, baseY);
-      ctx.stroke();
-
-      [['A', peakX * 0.55], ['R', endX]].forEach(([lbl, lx]) => {
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#94a3b8';
-        ctx.beginPath();
-        ctx.arc(lx, baseY - 2, 7, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 8px sans-serif';
-        ctx.fillText(lbl, lx - 3, baseY + 1);
-      });
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '8px sans-serif';
-      ctx.fillText('400 ms', 8, h - 3);
-      ctx.fillText('0', w * 0.52, h - 3);
-      ctx.fillText('4000 ms', w - 34, h - 3);
-    }
-
     const trCanvas = document.getElementById('mbcTransferCanvas');
-    if (trCanvas) {
-      const ctx = trCanvas.getContext('2d');
-      const w = trCanvas.width;
-      const h = trCanvas.height;
-      ctx.clearRect(0, 0, w, h);
+    if (!trCanvas) return;
+    const ctx = trCanvas.getContext('2d');
+    const w = trCanvas.width;
+    const h = trCanvas.height;
+    ctx.clearRect(0, 0, w, h);
 
-      ctx.strokeStyle = '#1e2533';
-      ctx.lineWidth = 1;
-      for (let i = 1; i < 6; i++) {
-        const x = (w / 6) * i;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let j = 1; j < 4; j++) {
-        const y = (h / 4) * j;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
-
-      const thY = h * 0.55;
-      ctx.save();
-      ctx.setLineDash([2, 2]);
-      ctx.strokeStyle = '#64748b';
-      ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(w, thY); ctx.stroke();
-      ctx.restore();
-
-      const gateSlope = Math.min(2.2, Math.max(0.4, b.gateRatio * 0.75));
-      const compSlope = Math.min(1.0, Math.max(0.2, 1 / Math.max(1, b.ratio)));
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      for (let x = 0; x <= w; x += 4) {
-        const dx = (x - w * 0.45) / (w * 0.45);
-        let dy = dx;
-        if (dx < 0) dy = dx * gateSlope;
-        else dy = dx * compSlope;
-        const y = Math.max(6, Math.min(h - 6, thY - dy * (h * 0.42)));
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '8px sans-serif';
-      ctx.fillText('Compressor / Gate', 6, 11);
-      ctx.fillText('-30', 4, thY - 2);
+    ctx.strokeStyle = '#1d222d';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 8; i++) {
+      const x = (w / 8) * i;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
     }
+    for (let j = 1; j < 4; j++) {
+      const y = (h / 4) * j;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const thY = h * 0.56;
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#6b7280';
+    ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(w, thY); ctx.stroke();
+    ctx.restore();
+
+    const gateSlope = Math.min(2.2, Math.max(0.4, b.gateRatio * 0.75));
+    const compSlope = Math.min(1.0, Math.max(0.2, 1 / Math.max(1, b.ratio)));
+    ctx.strokeStyle = '#f3f4f6';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 4) {
+      const dx = (x - w * 0.45) / (w * 0.45);
+      let dy = dx;
+      if (dx < 0) dy = dx * gateSlope;
+      else dy = dx * compSlope;
+      const y = Math.max(6, Math.min(h - 6, thY - dy * (h * 0.42)));
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '10px sans-serif';
+    ctx.fillText('+10', 6, 14);
+    ctx.fillText('-30', 6, thY - 3);
   }
 
   function bindMbcSlider(trackId, fillId, thumbId, valId, minVal, maxVal, decimals, keyName) {
@@ -3245,7 +3372,7 @@
     const b = mbcBands[state.selectedMbcBand] || mbcBands[0];
     const pct = Math.max(0, Math.min(100, ((b[keyName] - minVal) / (maxVal - minVal)) * 100));
     if (fill) fill.style.width = pct + '%';
-    if (thumb) thumb.style.left = (6 + pct * 0.88) + '%';
+    if (thumb) thumb.style.left = pct + '%';
     if (valBox) valBox.textContent = formatComma(b[keyName], decimals);
   }
 
@@ -3258,8 +3385,14 @@
     const titleEl = document.getElementById('mbcBandTitle');
     if (titleEl) titleEl.textContent = b.name;
 
+    const swatchEl = document.getElementById('mbcBandSwatch');
+    if (swatchEl && b.swatch) swatchEl.style.background = b.swatch;
+
     const bandSw = document.getElementById('mbcBandSwitch');
     if (bandSw) bandSw.classList.toggle('on', b.enabled);
+
+    const pwrLbl = document.getElementById('mbcDockPwrLbl');
+    if (pwrLbl) pwrLbl.textContent = state.dspOn ? 'DSP' : 'OFF';
 
     const configs = [
       ['mbcTrackCutoff',     'mbcFillCutoff',     'mbcThumbCutoff',     'mbcValCutoff',     20,    20000, 0, 'cutoff'],
@@ -3280,12 +3413,12 @@
       const th = document.getElementById(thId);
       const vl = document.getElementById(vlId);
       if (fl) fl.style.width = pct + '%';
-      if (th) th.style.left = (6 + pct * 0.88) + '%';
+      if (th) th.style.left = pct + '%';
       if (vl) vl.textContent = formatComma(b[k], dec);
     });
 
     drawMbcMainGraph();
-    drawMbcEnvAndTransfer();
+    drawMbcTransfer();
   }
 
   function initMbcSliders() {
@@ -3318,6 +3451,7 @@
       peakHoldLevel = 0;
       renderVuLeds(0);
     }
+    renderMbcAll();
     if (window.AndroidDSP) window.AndroidDSP.setGlobalBypass(state.dspOn);
   }
 
